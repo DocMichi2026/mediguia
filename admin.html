@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Administración | MediGuía</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#eef6ff,#fff);color:#1a2b3c;display:grid;place-items:center;padding:24px}
+    .shell{width:min(100%,440px)}
+    .brand{text-align:center;margin-bottom:22px;color:#1d4f91}
+    .brand h1{margin:0 0 7px;font-size:30px}
+    .brand p{margin:0;color:#58718c}
+    .panel{background:#fff;border:1px solid #e1ebf7;border-radius:18px;padding:28px;box-shadow:0 12px 35px rgba(34,83,135,.10)}
+    h2{margin:0 0 8px;color:#1d4f91}
+    .muted{color:#64788d;line-height:1.5;margin:0 0 22px}
+    label{display:block;font-weight:700;font-size:14px;margin:16px 0 7px}
+    input{width:100%;padding:13px 14px;border:1px solid #cbd9e8;border-radius:10px;font-size:16px;outline:none}
+    input:focus{border-color:#2f80ed;box-shadow:0 0 0 3px rgba(47,128,237,.12)}
+    button{width:100%;border:0;border-radius:10px;padding:13px 16px;background:#2f80ed;color:#fff;font-weight:700;font-size:16px;cursor:pointer;margin-top:20px}
+    button:hover{background:#2369c7}
+    button:disabled{opacity:.6;cursor:wait}
+    .secondary{background:#eaf3ff;color:#1d4f91}
+    .secondary:hover{background:#dcecff}
+    .notice{display:none;padding:12px 14px;border-radius:10px;margin-top:16px;font-size:14px;line-height:1.45}
+    .error{display:block;background:#fff0f0;color:#9b2525}
+    .success{display:block;background:#edf8f0;color:#21643a}
+    .account{display:none}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:#eaf3ff;color:#1d4f91;font-size:12px;font-weight:700}
+    .details{background:#f6f9fd;border-radius:12px;padding:14px;margin-top:18px;overflow-wrap:anywhere}
+    .details p{margin:7px 0;font-size:14px}
+    .small{font-size:12px;color:#718399;line-height:1.5;margin-top:18px}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="brand">
+      <h1>MediGuía 🩺</h1>
+      <p>Área privada de administración</p>
+    </div>
+
+    <section class="panel" id="loginPanel">
+      <h2>Iniciar sesión</h2>
+      <p class="muted">Acceso exclusivo para cuentas administrativas autorizadas.</p>
+      <form id="loginForm">
+        <label for="email">Correo electrónico</label>
+        <input id="email" type="email" autocomplete="username" required>
+        <label for="password">Contraseña</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <button id="loginButton" type="submit">Entrar al panel</button>
+      </form>
+      <div id="loginMessage" class="notice" role="status" aria-live="polite"></div>
+      <p class="small">No hay registro público desde este panel. Las cuentas y los permisos se administran por separado.</p>
+    </section>
+
+    <section class="panel account" id="accountPanel">
+      <h2>Acceso autorizado</h2>
+      <p class="muted">La identidad se verificó mediante Firebase Authentication.</p>
+      <span class="pill" id="rolePill">ADMIN</span>
+      <div class="details">
+        <p><strong>Correo:</strong> <span id="accountEmail"></span></p>
+        <p><strong>UID:</strong> <span id="accountUid"></span></p>
+      </div>
+      <div id="accountMessage" class="notice success">La autenticación y la comprobación del rol funcionaron correctamente.</div>
+      <button id="logoutButton" class="secondary" type="button">Cerrar sesión</button>
+      <p class="small">Esta primera versión comprueba el acceso administrativo. Las herramientas de gestión se conectarán después de establecer reglas específicas y seguras para cada colección.</p>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAxei_EY6eFg4pNZTolPUqT6tofXaUBydo",
+      authDomain: "mediguia-access.firebaseapp.com",
+      projectId: "mediguia-access",
+      storageBucket: "mediguia-access.firebasestorage.app",
+      messagingSenderId: "803461308776",
+      appId: "1:803461308776:web:fcbfb66cbe1a87d50136dd"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    const loginPanel = document.getElementById("loginPanel");
+    const accountPanel = document.getElementById("accountPanel");
+    const loginForm = document.getElementById("loginForm");
+    const loginButton = document.getElementById("loginButton");
+    const loginMessage = document.getElementById("loginMessage");
+
+    function showLoginMessage(message, type = "error") {
+      loginMessage.textContent = message;
+      loginMessage.className = "notice " + type;
+    }
+
+    function showLogin() {
+      accountPanel.style.display = "none";
+      loginPanel.style.display = "block";
+    }
+
+    async function showAdmin(user) {
+      const token = await user.getIdTokenResult(true);
+      const role = token.claims.role;
+
+      if (role !== "OWNER" && role !== "CO-OWNER") {
+        await signOut(auth);
+        showLogin();
+        showLoginMessage("Esta cuenta no tiene permisos administrativos.");
+        return;
+      }
+
+      document.getElementById("rolePill").textContent = role;
+      document.getElementById("accountEmail").textContent = user.email || "Sin correo";
+      document.getElementById("accountUid").textContent = user.uid;
+      loginPanel.style.display = "none";
+      accountPanel.style.display = "block";
+    }
+
+    loginForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      loginButton.disabled = true;
+      loginButton.textContent = "Verificando...";
+      loginMessage.className = "notice";
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      try {
+        const credential = await signInWithEmailAndPassword(auth, email, password);
+        await showAdmin(credential.user);
+      } catch (error) {
+        const messages = {
+          "auth/invalid-credential": "Correo o contraseña incorrectos.",
+          "auth/too-many-requests": "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
+          "auth/network-request-failed": "No se pudo conectar. Revisa tu conexión."
+        };
+        showLoginMessage(messages[error.code] || "No se pudo iniciar sesión. Revisa los datos e inténtalo nuevamente.");
+      } finally {
+        loginButton.disabled = false;
+        loginButton.textContent = "Entrar al panel";
+      }
+    });
+
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+      await signOut(auth);
+      showLogin();
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        showLogin();
+        return;
+      }
+      try {
+        await showAdmin(user);
+      } catch {
+        await signOut(auth);
+        showLogin();
+        showLoginMessage("No fue posible verificar los permisos. Vuelve a iniciar sesión.");
+      }
+    });
+  </script>
+</body>
+</html>

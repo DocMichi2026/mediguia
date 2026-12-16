@@ -81,7 +81,8 @@ async function accessToken(env) {
   const claim = b64urlText(JSON.stringify({ iss: account.client_email, scope: "https://www.googleapis.com/auth/datastore", aud: GOOGLE_TOKEN_URL, iat: now, exp: now + 3600 }));
   const unsigned = header + "." + claim;
   const pem = account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
-  const key = await crypto.subtle.importKey("pkcs8", decodeB64url(btoa(String.fromCharCode(...Uint8Array.from(atob(pem), c => c.charCodeAt(0))))), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
   const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, encoder.encode(unsigned));
   const assertion = unsigned + "." + b64urlBytes(new Uint8Array(signature));
   const form = new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion });
@@ -211,8 +212,9 @@ async function redeemCode(request, env, student) {
         ? { update: { name: memberDoc.name, fields: fsFields(newMembership) }, updateMask: { fieldPaths: Object.keys(newMembership) }, currentDocument: { updateTime: memberDoc.updateTime } }
         : { update: { name: docPath(env, "memberships", student.uid), fields: fsFields(newMembership) }, currentDocument: { exists: false } }
     ];
+    const auditId = crypto.randomUUID();
+    writes.push({ update: { name: docPath(env, "auditLogs", auditId), fields: fsFields({ actorUid: student.uid, actorEmail: student.email || "", action: "ACTIVATION_CODE_REDEEMED", details: { codeId: id, plan: codeData.plan }, createdAt: { __timestamp: now.toISOString() } }) }, currentDocument: { exists: false } });
     await fsRequest(env, base + ":commit", { method: "POST", body: JSON.stringify({ writes, transaction }) });
-    await auditWrite(env, student, "ACTIVATION_CODE_REDEEMED", { codeId: id, plan: codeData.plan });
     return json({ ok: true, plan: codeData.plan, expiresAt, message: codeData.plan === "VIP" ? "Acceso VIP activado permanentemente." : "Membresía Premium activada." });
   } catch (error) {
     await fsRequest(env, base + ":rollback", { method: "POST", body: JSON.stringify({ transaction }) }).catch(() => {});

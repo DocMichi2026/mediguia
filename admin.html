@@ -31,7 +31,23 @@
     .details{background:#f6f9fd;border-radius:12px;padding:14px;margin-top:18px;overflow-wrap:anywhere}
     .details p{margin:7px 0;font-size:14px}
     .small{font-size:12px;color:#718399;line-height:1.5;margin-top:18px}
+    .dashboard{display:none;width:min(100%,1050px);margin:0 auto}
+    .dash-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+    .dash-head h2{font-size:26px;margin:0 0 5px}
+    .dash-head p{margin:0;color:#64788d}
+    .dash-head button{width:auto;margin:0;padding:10px 16px}
+    .identity{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e1ebf7;border-radius:14px;padding:14px 16px;margin-bottom:20px;overflow-wrap:anywhere}
+    .identity div{min-width:0;flex:1}
+    .identity strong{display:block;font-size:14px}
+    .identity small{color:#64788d;word-break:break-all}
+    .dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+    .dash-card{background:#fff;border:1px solid #e1ebf7;border-radius:16px;padding:20px;box-shadow:0 8px 22px rgba(34,83,135,.06)}
+    .dash-card h3{margin:0 0 8px;color:#1d4f91;font-size:17px}
+    .dash-card p{margin:0;color:#64788d;font-size:14px;line-height:1.5}
+    .dash-card .status{display:inline-block;margin-top:14px;font-size:11px;font-weight:700;color:#64788d;background:#f0f4f8;padding:6px 9px;border-radius:999px}
+    .dash-note{background:#eaf3ff;border:1px solid #d7e8fb;border-radius:14px;padding:16px;margin-top:20px;color:#315b86;font-size:14px;line-height:1.5}
     [hidden]{display:none!important}
+    @media(max-width:600px){body{padding:14px}.dashboard{width:100%}.dash-head h2{font-size:22px}}
   </style>
 </head>
 <body>
@@ -55,17 +71,56 @@
       <p class="small">No hay registro público desde este panel. Las cuentas y los permisos se administran por separado.</p>
     </section>
 
-    <section class="panel account" id="accountPanel">
-      <h2>Acceso autorizado</h2>
-      <p class="muted">La identidad se verificó mediante Firebase Authentication.</p>
-      <span class="pill" id="rolePill">ADMIN</span>
-      <div class="details">
-        <p><strong>Correo:</strong> <span id="accountEmail"></span></p>
-        <p><strong>UID:</strong> <span id="accountUid"></span></p>
+    <section class="dashboard" id="accountPanel">
+      <div class="dash-head">
+        <div>
+          <h2>Panel de administración</h2>
+          <p>Control general de MediGuía</p>
+        </div>
+        <button id="logoutButton" class="secondary" type="button">Cerrar sesión</button>
       </div>
-      <div id="accountMessage" class="notice success">La autenticación y la comprobación del rol funcionaron correctamente.</div>
-      <button id="logoutButton" class="secondary" type="button">Cerrar sesión</button>
-      <p class="small">Esta primera versión comprueba el acceso administrativo. Las herramientas de gestión se conectarán después de establecer reglas específicas y seguras para cada colección.</p>
+      <div class="identity">
+        <span class="pill" id="rolePill">ADMIN</span>
+        <div>
+          <strong id="accountEmail"></strong>
+          <small id="accountUid"></small>
+        </div>
+      </div>
+      <div class="dash-grid">
+        <article class="dash-card">
+          <h3>Estudiantes</h3>
+          <p>Consultar cuentas, estados, membresías y dispositivos autorizados.</p>
+          <span class="status">Módulo pendiente de conexión</span>
+        </article>
+        <article class="dash-card">
+          <h3>Membresías</h3>
+          <p>Administrar FREE, PREMIUM y VIP, renovaciones y vencimientos.</p>
+          <span class="status">Módulo pendiente de conexión</span>
+        </article>
+        <article class="dash-card">
+          <h3>Pagos</h3>
+          <p>Revisar pagos, referencias y comprobantes privados.</p>
+          <span class="status">Módulo pendiente de conexión</span>
+        </article>
+        <article class="dash-card">
+          <h3>Contenido gratuito</h3>
+          <p>Organizar los materiales que estarán disponibles para cuentas FREE.</p>
+          <span class="status">Módulo pendiente de conexión</span>
+        </article>
+        <article class="dash-card">
+          <h3>Co-propietarios</h3>
+          <p>Consultar administradores e invitaciones de acceso.</p>
+          <span class="status">Módulo pendiente de conexión</span>
+        </article>
+        <article class="dash-card">
+          <h3>Auditoría</h3>
+          <p>Consultar las acciones realizadas por OWNER y CO-OWNER.</p>
+          <span class="status">Módulo pendiente de conexión</span>
+        </article>
+      </div>
+      <div class="dash-note">
+        <strong>Acceso verificado.</strong> La sesión y el rol administrativo están confirmados. Los módulos se habilitarán después de configurar las reglas específicas de Firestore y el almacenamiento privado.
+      </div>
     </section>
   </main>
 
@@ -103,6 +158,7 @@
 
     function showLogin() {
       accountPanel.style.display = "none";
+      document.querySelector(".brand").style.display = "block";
       loginPanel.style.display = "block";
     }
 
@@ -121,6 +177,7 @@
       document.getElementById("accountEmail").textContent = user.email || "Sin correo";
       document.getElementById("accountUid").textContent = user.uid;
       loginPanel.style.display = "none";
+      document.querySelector(".brand").style.display = "none";
       accountPanel.style.display = "block";
     }
 

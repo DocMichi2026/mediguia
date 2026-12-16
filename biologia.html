@@ -1,512 +1,381 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Biología | MediGuía</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biología</title>
   <style>
     *{
-      box-sizing:border-box;
       margin:0;
       padding:0;
+      box-sizing:border-box;
     }
 
     body{
       font-family: Arial, Helvetica, sans-serif;
-      background: linear-gradient(180deg,#eef6ff,#ffffff);
-      color:#1a2b3c;
       min-height:100vh;
+      background: linear-gradient(135deg, #ecfdf5, #f0fdf4, #dcfce7);
+      color:#14532d;
     }
 
     header{
-      background:#2f80ed;
-      color:white;
-      padding:15px 40px;
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      flex-wrap:wrap;
-      gap:12px;
-      box-shadow:0 4px 12px rgba(0,0,0,0.08);
+      text-align:center;
+      padding:50px 20px 30px;
     }
 
-    .logo{
-      font-size:24px;
-      font-weight:bold;
-      text-decoration:none;
-      color:white;
+    header h1{
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      color:#166534;
+      margin-bottom:12px;
     }
 
-    nav{
-      display:flex;
-      flex-wrap:wrap;
-      gap:16px;
-    }
-
-    nav a{
-      color:white;
-      text-decoration:none;
-      font-weight:bold;
-    }
-
-    nav a:hover{
-      text-decoration:underline;
+    header p{
+      max-width:760px;
+      margin:auto;
+      font-size:1.05rem;
+      line-height:1.6;
+      color:#365314;
     }
 
     .container{
-      width:min(1000px, 92vw);
-      margin:0 auto;
-      padding:35px 0 60px;
+      width:min(1200px, 92%);
+      margin:0 auto 50px;
     }
 
-    .hero{
-      background:white;
-      border-radius:22px;
-      box-shadow:0 8px 20px rgba(0,0,0,0.08);
-      padding:30px;
-      margin-bottom:24px;
+    .top-box{
+      background: rgba(255,255,255,0.8);
+      backdrop-filter: blur(8px);
+      border:1px solid rgba(255,255,255,0.6);
+      border-radius:24px;
+      padding:28px;
+      box-shadow:0 10px 30px rgba(22,101,52,0.10);
+      margin-bottom:30px;
       text-align:center;
     }
 
-    .hero h1{
-      color:#1d4f91;
-      font-size:40px;
+    .top-box h2{
+      color:#15803d;
       margin-bottom:10px;
+      font-size:1.5rem;
     }
 
-    .hero p{
-      font-size:18px;
+    .top-box p{
+      color:#3f6212;
       line-height:1.6;
-      max-width:750px;
-      margin:0 auto;
+      max-width:760px;
+      margin:auto;
     }
 
-    .panel{
-      background:white;
-      border-radius:22px;
-      box-shadow:0 8px 20px rgba(0,0,0,0.08);
-      padding:28px;
-      margin-bottom:24px;
-    }
-
-    .panel h2{
-      color:#2f80ed;
-      margin-bottom:14px;
-      font-size:28px;
-    }
-
-    .panel p{
-      font-size:17px;
-      line-height:1.6;
-    }
-
-    .topics{
-      display:grid;
-      grid-template-columns:repeat(2,1fr);
-      gap:14px;
+    .actions{
+      display:flex;
+      justify-content:center;
       margin-top:18px;
     }
 
-    .topic{
-      background:#f5fbff;
-      border:1px solid #d8ebff;
-      border-radius:16px;
-      padding:16px;
-      font-weight:bold;
-      color:#1d4f91;
-    }
-
-    .controls{
-      display:grid;
-      grid-template-columns:1fr auto auto;
-      gap:14px;
-      align-items:end;
-      margin-top:20px;
-    }
-
-    label{
-      display:block;
-      margin-bottom:8px;
-      font-weight:bold;
-    }
-
-    select{
-      width:100%;
-      padding:12px 14px;
-      border-radius:12px;
-      border:1px solid #b9d7ff;
-      font-size:16px;
-      background:white;
-    }
-
-    button, .btn{
-      display:inline-block;
-      background:#2f80ed;
-      color:white;
-      padding:12px 22px;
-      border:none;
-      border-radius:10px;
-      cursor:pointer;
-      font-size:16px;
+    .back-btn{
       text-decoration:none;
+      background:#166534;
+      color:white;
+      padding:12px 18px;
+      border-radius:12px;
       font-weight:bold;
-      transition:0.25s;
+      transition:0.2s ease;
     }
 
-    button:hover, .btn:hover{
-      background:#2369c7;
+    .back-btn:hover{
+      background:#14532d;
       transform:translateY(-2px);
     }
 
-    .btnSecondary{
-      background:#eef6ff;
-      color:#1d4f91;
-      border:1px solid #cfe4ff;
-    }
-
-    .btnSecondary:hover{
-      background:#dceeff;
-    }
-
-    #quizBox, #resultBox{
-      display:none;
-    }
-
-    .statusBar{
-      display:flex;
-      justify-content:space-between;
-      gap:12px;
-      flex-wrap:wrap;
-      margin-bottom:16px;
-      font-weight:bold;
-      color:#1d4f91;
-    }
-
-    .questionText{
-      font-size:22px;
-      line-height:1.5;
-      margin:16px 0 22px;
-      color:#1a2b3c;
-    }
-
-    .options{
+    .grid{
       display:grid;
-      gap:12px;
+      grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));
+      gap:22px;
     }
 
-    .optionBtn{
-      width:100%;
-      text-align:left;
-      padding:14px 16px;
-      border:none;
-      border-radius:12px;
-      background:#eef6ff;
-      color:#1a2b3c;
-      font-size:16px;
-      cursor:pointer;
-      transition:0.2s;
-      font-weight:bold;
+    .card{
+      background: rgba(255,255,255,0.9);
+      border-radius:22px;
+      padding:24px;
+      box-shadow:0 10px 25px rgba(0,0,0,0.08);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      border:1px solid rgba(255,255,255,0.7);
     }
 
-    .optionBtn:hover{
-      background:#dceeff;
+    .card:hover{
+      transform: translateY(-6px);
+      box-shadow:0 14px 32px rgba(22,101,52,0.14);
     }
 
-    .optionBtn.selected{
-      background:#2f80ed;
+    .card .icon{
+      font-size:2rem;
+      margin-bottom:12px;
+    }
+
+    .card h3{
+      color:#166534;
+      margin-bottom:10px;
+      font-size:1.3rem;
+    }
+
+    .card p{
+      color:#3f3f46;
+      line-height:1.55;
+      margin-bottom:18px;
+      min-height:170px;
+    }
+
+    .card a{
+      display:inline-block;
+      text-decoration:none;
+      background:#22c55e;
       color:white;
-    }
-
-    .feedback{
-      margin-top:18px;
-      padding:16px;
-      border-radius:14px;
-      background:#f7fbff;
-      border:1px solid #dbeeff;
-      display:none;
-      line-height:1.6;
-    }
-
-    .quizActions{
-      display:flex;
-      gap:12px;
-      flex-wrap:wrap;
-      margin-top:20px;
-    }
-
-    .scoreBig{
-      font-size:26px;
+      padding:11px 18px;
+      border-radius:12px;
       font-weight:bold;
-      color:#1d4f91;
-      margin-bottom:18px;
+      transition: background 0.2s ease, transform 0.2s ease;
     }
 
-    .reviewItem{
-      margin-bottom:18px;
-      padding:16px;
-      border-radius:14px;
-      border:1px solid #dbeeff;
-      background:#f7fbff;
-      text-align:left;
+    .card a:hover{
+      background:#16a34a;
+      transform: scale(1.03);
     }
 
-    .reviewItem.bad{
-      background:#fff5f5;
-      border-color:#f3c1c1;
+    footer{
+      text-align:center;
+      padding:20px;
+      color:#4d7c0f;
+      font-size:0.95rem;
     }
 
-    .reviewItem.good{
-      background:#f1fbf4;
-      border-color:#bfe5c8;
-    }
-
-    .smallMuted{
-      color:#5d7287;
-      font-size:15px;
-    }
-
-    @media (max-width: 760px){
-      .controls{
-        grid-template-columns:1fr;
-      }
-
-      .topics{
-        grid-template-columns:1fr;
-      }
-
-      .hero h1{
-        font-size:32px;
-      }
-
-      .questionText{
-        font-size:20px;
+    @media (max-width: 600px){
+      .card p{
+        min-height:auto;
       }
     }
+    .sources-box{
+  position:fixed;
+  bottom:18px;
+  left:18px;
+  width:230px;
+  background:rgba(255,255,255,0.75);
+  backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,0.5);
+  border-radius:18px;
+  padding:14px;
+  font-size:0.83rem;
+  line-height:1.5;
+  color:#14532d;
+  box-shadow:0 8px 22px rgba(0,0,0,0.08);
+  z-index:999;
+}
+
+.sources-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:10px;
+}
+
+.sources-header h4{
+  color:#166534;
+  font-size:0.95rem;
+}
+
+.sources-header button{
+  border:none;
+  background:#16a34a;
+  color:white;
+  padding:5px 10px;
+  border-radius:8px;
+  cursor:pointer;
+  font-size:0.75rem;
+  font-weight:bold;
+  transition:0.2s ease;
+}
+
+.sources-header button:hover{
+  background:#15803d;
+}
+
+#sourcesContent{
+  transition:0.2s ease;
+}
+
+@media (max-width:700px){
+  .sources-box{
+    position:static;
+    width:100%;
+    margin-top:20px;
+  }
+}
   </style>
 </head>
 <body>
+
+  <div class="sources-box" id="sourcesBox">
+
+  <div class="sources-header">
+    <h4>Fuentes</h4>
+    <button onclick="toggleSources()" id="toggleBtn">Ocultar</button>
+  </div>
+
+  <div id="sourcesContent">
+    <div><strong>B1</strong> → Resuelto Biología</div>
+    <div><strong>B2</strong> → Parcial Bio</div>
+    <div><strong>B3</strong> → Final Biología USAC</div>
+    <div><strong>B4</strong> → Estudio específico</div>
+    <div><strong>B5</strong> → Bio-Química Medicina</div>
+    <div><strong>B6</strong> → Bio y química</div>
+    <div><strong>B7</strong> → Preguntas química-biología</div>
+    <div><strong>T1</strong> → Temario específico USAC</div>
+  </div>
+
+</div>
+
   <header>
-    <a href="index.html" class="logo">MediGuía 🩺</a>
-    <nav>
-      <a href="index.html">Inicio</a>
-      <a href="quienes-somos.html">Quiénes somos</a>
-      <a href="Juego.html">Juego</a>
-    </nav>
+    <h1>Biología</h1>
+    <p>
+      Simuladores digitales organizados según el temario real del examen específico de Medicina USAC.
+    </p>
   </header>
 
-  <main class="container">
-    <section class="hero">
-      <h1>Biología 🧬</h1>
-    </section>
+  <div class="container">
 
-    <section class="panel" id="setupBox">
-      <h2>Temas principales</h2>
-    
-      <div class="topics">
-        <div class="topic">La célula</div>
-        <div class="topic">Biomoléculas</div>
-        <div class="topic">Metabolismo celular</div>
-        <div class="topic">Genética</div>
-        <div class="topic">Sistema nervioso</div>
-        <div class="topic">Organización biológica</div>
+    <div class="top-box">
+      <h2>10 simuladores organizados</h2>
+      <p>
+        Cada examen está dividido por temas importantes del específico. Las preguntas fueron seleccionadas y reformuladas a partir de bancos reales y material de estudio.
+      </p>
+
+      <div class="actions">
+        <a href="index.html" class="back-btn">← Volver al inicio</a>
+      </div>
+    </div>
+
+    <div class="grid">
+
+      <div class="card">
+        <div class="icon">🧪</div>
+        <h3>Examen 1</h3>
+        <p>
+          Temas: biomoléculas, agua, carbohidratos, lípidos, proteínas y enzimas.<br><br>
+          Basado en: B4, B5, B6 y temario T1.
+        </p>
+        <a href="data/bio-examen1.html">Abrir examen</a>
       </div>
 
-      <div class="controls">
-        <div>
-          <label for="difficultySelect">Dificultad</label>
-          <select id="difficultySelect">
-            <option value="facil">Fácil</option>
-            <option value="media">Media</option>
-            <option value="dificil">Difícil</option>
-          </select>
-        </div>
-
-        <button onclick="startQuiz(5, 'Mini examen')">📝 Mini examen</button>
-        <button onclick="startQuiz(30, 'Simulador')">📚 Simulador</button>
-      </div>
-    </section>
-
-    <section class="panel" id="quizBox">
-      <div class="statusBar">
-        <div id="quizMode">Modo</div>
-        <div id="quizProgress">Pregunta 1 de 5</div>
-        <div id="quizDifficulty">Dificultad: Fácil</div>
+      <div class="card">
+        <div class="icon">🔬</div>
+        <h3>Examen 2</h3>
+        <p>
+          Temas: teoría celular, célula procariota y eucariota, organelos y estructura celular.<br><br>
+          Basado en: B2, B3, B5 y T1.
+        </p>
+        <a href="data/bio-examen2.html">Abrir examen</a>
       </div>
 
-      <div class="questionText" id="questionText">Pregunta</div>
-      <div class="options" id="optionsWrap"></div>
-      <div class="feedback" id="feedbackBox"></div>
-
-      <div class="quizActions">
-        <button id="nextBtn" onclick="nextQuestion()">Siguiente</button>
-        <button class="btnSecondary" onclick="resetToSetup()">Salir</button>
+      <div class="card">
+        <div class="icon">🧫</div>
+        <h3>Examen 3</h3>
+        <p>
+          Temas: membrana plasmática, transporte activo y pasivo, difusión, ósmosis y homeostasis.<br><br>
+          Basado en: B1, B4, B6 y T1.
+        </p>
+        <a href="data/bio-examen3.html">Abrir examen</a>
       </div>
-    </section>
 
-    <section class="panel" id="resultBox">
-      <h2>Resultado final</h2>
-      <div class="scoreBig" id="scoreText">Obtuviste 0 de 0</div>
-      <div id="reviewWrap"></div>
-      <div class="quizActions">
-        <button onclick="resetToSetup()">Volver a Biología</button>
-        <a href="index.html" class="btn btnSecondary">Ir al inicio</a>
+      <div class="card">
+        <div class="icon">⚡</div>
+        <h3>Examen 4</h3>
+        <p>
+          Temas: ATP, glucólisis, respiración celular, fermentación y cadena transportadora de electrones.<br><br>
+          Basado en: B3, B5, B7 y T1.
+        </p>
+        <a href="data/bio-examen4.html">Abrir examen</a>
       </div>
-    </section>
-  </main>
+
+      <div class="card">
+        <div class="icon">🧬</div>
+        <h3>Examen 5</h3>
+        <p>
+          Temas: mitosis, meiosis, cromosomas, fases celulares y gametogénesis.<br><br>
+          Basado en: B4, B5, B7 y T1.
+        </p>
+        <a href="data/bio-examen5.html">Abrir examen</a>
+      </div>
+
+      <div class="card">
+        <div class="icon">📖</div>
+        <h3>Examen 6</h3>
+        <p>
+          Temas: ADN, ARN, nucleótidos, replicación y expresión genética.<br><br>
+          Basado en: B3, B4, B6 y T1.
+        </p>
+        <a href="data/bio-examen6.html">Abrir examen</a>
+      </div>
+
+      <div class="card">
+        <div class="icon">🧠</div>
+        <h3>Examen 7</h3>
+        <p>
+          Temas: genética, Mendel, cuadros de Punnett, herencia dominante y recesiva.<br><br>
+          Basado en: B5, B7 y T1.
+        </p>
+        <a href="data/bio-examen7.html">Abrir examen</a>
+      </div>
+
+      <div class="card">
+        <div class="icon">📗</div>
+        <h3>Examen 8</h3>
+        <p>
+          Simulador mixto nivel fácil con preguntas frecuentes y conceptos básicos del específico.<br><br>
+          Basado en: B1, B4 y B6.
+        </p>
+        <a href="data/bio-examen8.html">Abrir examen</a>
+      </div>
+
+      <div class="card">
+        <div class="icon">📘</div>
+        <h3>Examen 9</h3>
+        <p>
+          Simulador mixto nivel medio con preguntas combinadas y estilo más parecido al examen real.<br><br>
+          Basado en: B2, B3, B5 y T1.
+        </p>
+        <a href="data/bio-examen9.html">Abrir examen</a>
+      </div>
+
+      <div class="card">
+        <div class="icon">🔥</div>
+        <h3>Examen 10</h3>
+        <p>
+          Simulador final difícil tipo USAC con preguntas trampa, análisis y mezcla de temas.<br><br>
+          Basado en TODOS los bancos y el temario T1.
+        </p>
+        <a href="data/bio-examen10.html">Abrir examen</a>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>
+    Biología • Simuladores específicos Medicina USAC
+  </footer>
 
   <script>
-    let bancoBiologia = null;
-    let quizState = {
-      preguntas: [],
-      actual: 0,
-      puntaje: 0,
-      seleccionada: null,
-      respuestasUsuario: [],
-      modo: '',
-      dificultad: 'facil'
-    };
+  function toggleSources(){
+    const content = document.getElementById("sourcesContent");
+    const button = document.getElementById("toggleBtn");
 
-    async function loadBank() {
-      if (bancoBiologia) return bancoBiologia;
-
-      try {
-        const res = await fetch(`data/biologia.json?cache=${Date.now()}`);
-        if (!res.ok) throw new Error('No se pudo cargar data/biologia.json');
-        bancoBiologia = await res.json();
-        return bancoBiologia;
-      } catch (error) {
-        console.error(error);
-        alert('No se pudo cargar el archivo data/biologia.json');
-        return null;
-      }
+    if(content.style.display === "none"){
+      content.style.display = "block";
+      button.textContent = "Ocultar";
+    } else {
+      content.style.display = "none";
+      button.textContent = "Mostrar";
     }
+  }
+</script>
 
-    function shuffle(array) {
-      const copy = [...array];
-      for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-      }
-      return copy;
-    }
-
-    function prettyDifficulty(value) {
-      if (value === 'facil') return 'Fácil';
-      if (value === 'media') return 'Media';
-      if (value === 'dificil') return 'Difícil';
-      return value;
-    }
-
-    function getPreguntasPorDificultad(banco, dificultad) {
-      if (!banco) return [];
-      if (Array.isArray(banco[dificultad])) return banco[dificultad];
-      return [];
-    }
-
-    async function startQuiz(limit, modo) {
-      const banco = await loadBank();
-      if (!banco) return;
-
-      const dificultad = document.getElementById('difficultySelect').value;
-      const preguntas = getPreguntasPorDificultad(banco, dificultad);
-
-      if (!preguntas.length) {
-        alert(`No hay preguntas en biología para la dificultad ${dificultad}.`);
-        return;
-      }
-
-      quizState = {
-        preguntas: shuffle(preguntas).slice(0, Math.min(limit, preguntas.length)),
-        actual: 0,
-        puntaje: 0,
-        seleccionada: null,
-        respuestasUsuario: [],
-        modo,
-        dificultad
-      };
-
-      document.getElementById('setupBox').style.display = 'none';
-      document.getElementById('resultBox').style.display = 'none';
-      document.getElementById('quizBox').style.display = 'block';
-      renderQuestion();
-    }
-
-    function renderQuestion() {
-      const preguntaActual = quizState.preguntas[quizState.actual];
-      document.getElementById('quizMode').textContent = quizState.modo;
-      document.getElementById('quizProgress').textContent = `Pregunta ${quizState.actual + 1} de ${quizState.preguntas.length}`;
-      document.getElementById('quizDifficulty').textContent = `Dificultad: ${prettyDifficulty(quizState.dificultad)}`;
-      document.getElementById('questionText').textContent = preguntaActual.pregunta;
-      document.getElementById('feedbackBox').style.display = 'none';
-      document.getElementById('feedbackBox').innerHTML = '';
-      quizState.seleccionada = null;
-
-      const wrap = document.getElementById('optionsWrap');
-      wrap.innerHTML = '';
-
-      preguntaActual.opciones.forEach((opcion, index) => {
-        const btn = document.createElement('button');
-        btn.className = 'optionBtn';
-        btn.textContent = opcion;
-        btn.onclick = () => {
-          document.querySelectorAll('.optionBtn').forEach(b => b.classList.remove('selected'));
-          btn.classList.add('selected');
-          quizState.seleccionada = index;
-        };
-        wrap.appendChild(btn);
-      });
-    }
-
-    function nextQuestion() {
-      if (quizState.seleccionada === null) {
-        alert('Selecciona una respuesta antes de continuar.');
-        return;
-      }
-
-      const preguntaActual = quizState.preguntas[quizState.actual];
-      const acerto = quizState.seleccionada === preguntaActual.correcta;
-
-      quizState.respuestasUsuario.push(quizState.seleccionada);
-      if (acerto) quizState.puntaje++;
-
-      quizState.actual++;
-
-      if (quizState.actual < quizState.preguntas.length) {
-        renderQuestion();
-      } else {
-        showResults();
-      }
-    }
-
-    function showResults() {
-      document.getElementById('quizBox').style.display = 'none';
-      document.getElementById('resultBox').style.display = 'block';
-      document.getElementById('scoreText').textContent = `Obtuviste ${quizState.puntaje} de ${quizState.preguntas.length} respuestas correctas.`;
-
-      const reviewWrap = document.getElementById('reviewWrap');
-      reviewWrap.innerHTML = '';
-
-      quizState.preguntas.forEach((pregunta, index) => {
-        const userAnswer = quizState.respuestasUsuario[index];
-        const correct = pregunta.correcta;
-        const ok = userAnswer === correct;
-
-        const div = document.createElement('div');
-        div.className = `reviewItem ${ok ? 'good' : 'bad'}`;
-        div.innerHTML = `
-          <p><strong>Pregunta ${index + 1}:</strong> ${pregunta.pregunta}</p>
-          <p class="smallMuted" style="margin-top:8px;">Tu respuesta: ${pregunta.opciones[userAnswer] ?? 'Sin respuesta'}</p>
-          ${ok ? '' : `<p class="smallMuted">Respuesta correcta: ${pregunta.opciones[correct]}</p>`}
-        `;
-        reviewWrap.appendChild(div);
-      });
-    }
-
-    function resetToSetup() {
-      document.getElementById('setupBox').style.display = 'block';
-      document.getElementById('quizBox').style.display = 'none';
-      document.getElementById('resultBox').style.display = 'none';
-    }
-  </script>
 </body>
 </html>

@@ -157,7 +157,7 @@
         <div id="studentsEmpty" class="empty-state" hidden>No hay cuentas registradas todavía.</div>
         <div class="table-wrap" id="studentsTableWrap" hidden>
           <table class="students-table">
-            <thead><tr><th>Nombre</th><th>Correo</th><th>Estado</th><th>Membresía</th><th>Vencimiento</th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Correo</th><th>Estado de cuenta</th><th>Plan</th><th>Estado de membresía</th><th>Vencimiento</th></tr></thead>
             <tbody id="studentsTableBody"></tbody>
           </table>
         </div>
@@ -176,7 +176,6 @@
       signInWithEmailAndPassword,
       signOut
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAxei_EY6eFg4pNZTolPUqT6tofXaUBydo",
@@ -189,7 +188,6 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const db = getFirestore(app);
 
     const loginPanel = document.getElementById("loginPanel");
     const accountPanel = document.getElementById("accountPanel");
@@ -241,7 +239,7 @@
       studentsEmpty.hidden = filtered.length !== 0 || studentRows.length !== 0;
       for (const row of filtered) {
         const tr = document.createElement("tr");
-        const values = [row.name || "Sin nombre", row.email || "Sin correo", row.accountStatus || "ACTIVE", row.plan || "FREE", formatDate(row.expiresAt)];
+        const values = [row.name || "Sin nombre", row.email || "Sin correo", row.accountStatus || "ACTIVE", row.plan || "FREE", row.membershipStatus || "—", formatDate(row.expiresAt)];
         for (const value of values) {
           const td = document.createElement("td");
           td.textContent = value;
@@ -254,33 +252,33 @@
     }
 
     async function loadStudents() {
-      setStudentsMessage("Consultando cuentas en Firestore…");
+      setStudentsMessage("Consultando cuentas en el servidor seguro…");
       studentsTableWrap.hidden = true;
       studentsEmpty.hidden = true;
       try {
-        const [usersSnapshot, membershipsSnapshot] = await Promise.all([
-          getDocs(collection(db, "users")),
-          getDocs(collection(db, "memberships"))
-        ]);
-        const memberships = new Map(membershipsSnapshot.docs.map(item => [item.id, item.data()]));
-        studentRows = usersSnapshot.docs.map(item => {
-          const userData = item.data();
-          const membership = memberships.get(item.id) || {};
-          return {
-            uid: item.id,
-            name: userData.displayName || userData.name || "",
-            email: userData.email || "",
-            accountStatus: userData.accountStatus || "ACTIVE",
-            plan: membership.plan || "FREE",
-            expiresAt: membership.expiresAt || null
-          };
-        }).sort((a, b) => (a.name || a.email || a.uid).localeCompare(b.name || b.email || b.uid, "es"));
+        const user = auth.currentUser;
+        if (!user) throw new Error("La sesión expiró. Inicia sesión nuevamente.");
+        const idToken = await user.getIdToken(true);
+        const response = await fetch("https://mediguia-activation-api.victoryurememanuel.workers.dev/admin/students", {
+          method: "GET",
+          headers: { "Authorization": "Bearer " + idToken }
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.ok !== true) {
+          throw new Error(result.error || "No se pudieron consultar las cuentas. Código HTTP: " + response.status);
+        }
+        studentRows = Array.isArray(result.students) ? result.students : [];
         renderStudents();
-        if (!studentRows.length) setStudentsMessage("La conexión funciona, pero todavía no hay cuentas registradas en users.");
-        else if (!studentSearch.value.trim()) studentsMessage.hidden = true;
+        if (result.limited) {
+          setStudentsMessage("Se muestran hasta 500 registros por colección. Hay más datos y será necesario añadir paginación.");
+        } else if (!studentRows.length) {
+          setStudentsMessage("La conexión funciona, pero todavía no hay cuentas registradas en users.");
+        } else if (!studentSearch.value.trim()) {
+          studentsMessage.hidden = true;
+        }
       } catch (error) {
         console.error("Error al consultar estudiantes:", error);
-        setStudentsMessage("No se pudo consultar Firestore. Revisa las reglas de lectura de users y memberships. Código: " + (error.code || "desconocido"), true);
+        setStudentsMessage(error.message || "No se pudo consultar la lista de estudiantes.", true);
       }
     }
 

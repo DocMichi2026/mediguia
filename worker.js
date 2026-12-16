@@ -93,7 +93,12 @@ async function accessToken(env) {
 async function fsRequest(env, path, options = {}) {
   const token = await accessToken(env);
   const response = await fetch(path, { ...options, headers: { authorization: "Bearer " + token, "content-type": "application/json", ...(options.headers || {}) } });
-  const body = await response.json().catch(() => ({}));
+  const raw = await response.text();
+  let body = {};
+  if (raw) {
+    try { body = JSON.parse(raw); }
+    catch { body = raw.split("\\n").filter(line => line.trim()).map(line => JSON.parse(line)); }
+  }
   if (!response.ok) {
     const error = new Error(body.error?.message || "Error de Firestore.");
     error.status = response.status;

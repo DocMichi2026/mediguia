@@ -31,7 +31,8 @@
     .details{background:#f6f9fd;border-radius:12px;padding:14px;margin-top:18px;overflow-wrap:anywhere}
     .details p{margin:7px 0;font-size:14px}
     .small{font-size:12px;color:#718399;line-height:1.5;margin-top:18px}
-    .dashboard{display:none;width:100%;margin:0 auto}\n    .shell.admin-open{width:min(100%,1050px)}
+    .dashboard{display:none;width:100%;margin:0 auto}
+    .shell.admin-open{width:min(100%,1050px)}
     .dash-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap}
     .dash-head h2{font-size:26px;margin:0 0 5px}
     .dash-head p{margin:0;color:#64788d}
@@ -157,114 +158,13 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);\n    const db = getFirestore(app);
+    const auth = getAuth(app);
 
     const loginPanel = document.getElementById("loginPanel");
     const accountPanel = document.getElementById("accountPanel");
     const loginForm = document.getElementById("loginForm");
     const loginButton = document.getElementById("loginButton");
     const loginMessage = document.getElementById("loginMessage");
-    const dashboardGrid = document.querySelector(".dash-grid");
-    const dashboardNote = document.querySelector(".dash-note");
-    const studentsModule = document.getElementById("studentsModule");
-    const studentsMessage = document.getElementById("studentsMessage");
-    const studentsTableWrap = document.getElementById("studentsTableWrap");
-    const studentsTableBody = document.getElementById("studentsTableBody");
-    const studentsEmpty = document.getElementById("studentsEmpty");
-    const studentSearch = document.getElementById("studentSearch");
-    let studentRows = [];
-
-
-    function showDashboard() {
-      studentsModule.style.display = "none";
-      dashboardGrid.style.display = "grid";
-      dashboardNote.style.display = "block";
-    }
-
-    function showStudentsModule() {
-      dashboardGrid.style.display = "none";
-      dashboardNote.style.display = "none";
-      studentsModule.style.display = "block";
-      loadStudents();
-    }
-
-    function setStudentsMessage(message, isError = false) {
-      studentsMessage.textContent = message;
-      studentsMessage.className = isError ? "module-message error" : "module-message";
-      studentsMessage.hidden = false;
-    }
-
-    function formatDate(value) {
-      if (!value) return "—";
-      const date = typeof value.toDate === "function" ? value.toDate() : new Date(value);
-      return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("es-GT");
-    }
-
-    function renderStudents() {
-      const term = studentSearch.value.trim().toLocaleLowerCase();
-      const filtered = studentRows.filter(row =>
-        [row.name, row.email, row.uid].some(value => String(value || "").toLocaleLowerCase().includes(term))
-      );
-      studentsTableBody.replaceChildren();
-      studentsTableWrap.hidden = filtered.length === 0;
-      studentsEmpty.hidden = filtered.length !== 0 || studentRows.length !== 0;
-      if (filtered.length === 0 && studentRows.length > 0) {
-        setStudentsMessage("No hay resultados para esa búsqueda.");
-      } else {
-        studentsMessage.hidden = studentRows.length > 0;
-      }
-      for (const row of filtered) {
-        const tr = document.createElement("tr");
-        const values = [row.name || "Sin nombre", row.email || "Sin correo", row.accountStatus || "Sin estado",
-          row.plan || "Sin membresía", formatDate(row.expiresAt)];
-        for (const value of values) {
-          const td = document.createElement("td");
-          td.textContent = value;
-          tr.appendChild(td);
-        }
-        studentsTableBody.appendChild(tr);
-      }
-    }
-
-    async function loadStudents() {
-      setStudentsMessage("Consultando cuentas en Firestore…");
-      studentsTableWrap.hidden = true;
-      studentsEmpty.hidden = true;
-      try {
-        const [usersSnapshot, membershipsSnapshot] = await Promise.all([
-          getDocs(collection(db, "users")),
-          getDocs(collection(db, "memberships"))
-        ]);
-        const memberships = new Map(membershipsSnapshot.docs.map(doc => [doc.id, doc.data()]));
-        studentRows = usersSnapshot.docs.map(doc => {
-          const user = doc.data();
-          const membership = memberships.get(doc.id) || {};
-          return {
-            uid: doc.id,
-            name: user.displayName || user.name || "",
-            email: user.email || "",
-            accountStatus: user.accountStatus || "ACTIVE",
-            plan: membership.plan || "FREE",
-            expiresAt: membership.expiresAt || null
-          };
-        }).sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email, "es"));
-        renderStudents();
-        if (studentRows.length === 0) setStudentsMessage("La conexión funciona, pero todavía no hay estudiantes registrados.");
-        else if (!studentSearch.value.trim()) studentsMessage.hidden = true;
-      } catch (error) {
-        console.error("Error al consultar estudiantes:", error);
-        setStudentsMessage("No se pudo consultar Firestore. Verifica que las reglas permitan leer las colecciones users y memberships a tu rol administrativo.", true);
-      }
-    }
-
-    document.querySelectorAll(".open-module").forEach(button => {
-      button.addEventListener("click", () => {
-        if (button.dataset.module === "students") showStudentsModule();
-      });
-    });
-    document.getElementById("backToDashboard").addEventListener("click", showDashboard);
-    document.getElementById("refreshStudents").addEventListener("click", loadStudents);
-    studentSearch.addEventListener("input", renderStudents);
 
     function showLoginMessage(message, type = "error") {
       loginMessage.textContent = message;
@@ -272,7 +172,7 @@
     }
 
     function showLogin() {
-      accountPanel.style.display = "none";\n      showDashboard();
+      accountPanel.style.display = "none";
       document.querySelector(".brand").style.display = "block";
       loginPanel.style.display = "block";
     }
@@ -293,7 +193,8 @@
       document.getElementById("accountUid").textContent = user.uid;
       loginPanel.style.display = "none";
       document.querySelector(".brand").style.display = "none";
-      document.querySelector(".shell").classList.add("admin-open");\n      accountPanel.style.display = "block";\n      showDashboard();
+      document.querySelector(".shell").classList.add("admin-open");
+      accountPanel.style.display = "block";
     }
 
     loginForm.addEventListener("submit", async (event) => {
@@ -333,7 +234,8 @@
       }
       try {
         await showAdmin(user);
-      } catch {
+      } catch (error) {
+        console.error("Error verificando acceso administrativo:", error);
         await signOut(auth);
         showLogin();
         showLoginMessage("No fue posible verificar los permisos. Vuelve a iniciar sesión.");

@@ -46,6 +46,20 @@
     .dash-card p{margin:0;color:#64788d;font-size:14px;line-height:1.5}
     .dash-card .status{display:inline-block;margin-top:14px;font-size:11px;font-weight:700;color:#64788d;background:#f0f4f8;padding:6px 9px;border-radius:999px}
     .dash-note{background:#eaf3ff;border:1px solid #d7e8fb;border-radius:14px;padding:16px;margin-top:20px;color:#315b86;font-size:14px;line-height:1.5}
+
+    .dash-card{position:relative}
+    .dash-card button{width:100%;margin-top:16px}
+    .module-view{display:none;background:#fff;border:1px solid #e1ebf7;border-radius:16px;padding:20px;box-shadow:0 8px 22px rgba(34,83,135,.06)}
+    .module-toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:18px 0}
+    .module-toolbar input{max-width:360px}
+    .module-toolbar button,.module-view button{width:auto;margin:0}
+    .table-wrap{overflow-x:auto}
+    .students-table{width:100%;border-collapse:collapse;font-size:14px;min-width:680px}
+    .students-table th,.students-table td{text-align:left;padding:12px;border-bottom:1px solid #e8eef5;vertical-align:top}
+    .students-table th{color:#315b86;background:#f6f9fd}
+    .empty-state{padding:24px;text-align:center;color:#64788d;background:#f6f9fd;border-radius:12px;line-height:1.5}
+    .module-message{padding:12px 14px;border-radius:10px;background:#f6f9fd;color:#315b86;margin:12px 0;line-height:1.5;font-size:14px}
+    .module-message.error{background:#fff0f0;color:#9b2525}
     [hidden]{display:none!important}
     @media(max-width:600px){body{padding:14px}.dashboard{width:100%}.dash-head h2{font-size:22px}}
   </style>
@@ -143,13 +157,114 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
+    const auth = getAuth(app);\n    const db = getFirestore(app);
 
     const loginPanel = document.getElementById("loginPanel");
     const accountPanel = document.getElementById("accountPanel");
     const loginForm = document.getElementById("loginForm");
     const loginButton = document.getElementById("loginButton");
     const loginMessage = document.getElementById("loginMessage");
+    const dashboardGrid = document.querySelector(".dash-grid");
+    const dashboardNote = document.querySelector(".dash-note");
+    const studentsModule = document.getElementById("studentsModule");
+    const studentsMessage = document.getElementById("studentsMessage");
+    const studentsTableWrap = document.getElementById("studentsTableWrap");
+    const studentsTableBody = document.getElementById("studentsTableBody");
+    const studentsEmpty = document.getElementById("studentsEmpty");
+    const studentSearch = document.getElementById("studentSearch");
+    let studentRows = [];
+
+
+    function showDashboard() {
+      studentsModule.style.display = "none";
+      dashboardGrid.style.display = "grid";
+      dashboardNote.style.display = "block";
+    }
+
+    function showStudentsModule() {
+      dashboardGrid.style.display = "none";
+      dashboardNote.style.display = "none";
+      studentsModule.style.display = "block";
+      loadStudents();
+    }
+
+    function setStudentsMessage(message, isError = false) {
+      studentsMessage.textContent = message;
+      studentsMessage.className = isError ? "module-message error" : "module-message";
+      studentsMessage.hidden = false;
+    }
+
+    function formatDate(value) {
+      if (!value) return "—";
+      const date = typeof value.toDate === "function" ? value.toDate() : new Date(value);
+      return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("es-GT");
+    }
+
+    function renderStudents() {
+      const term = studentSearch.value.trim().toLocaleLowerCase();
+      const filtered = studentRows.filter(row =>
+        [row.name, row.email, row.uid].some(value => String(value || "").toLocaleLowerCase().includes(term))
+      );
+      studentsTableBody.replaceChildren();
+      studentsTableWrap.hidden = filtered.length === 0;
+      studentsEmpty.hidden = filtered.length !== 0 || studentRows.length !== 0;
+      if (filtered.length === 0 && studentRows.length > 0) {
+        setStudentsMessage("No hay resultados para esa búsqueda.");
+      } else {
+        studentsMessage.hidden = studentRows.length > 0;
+      }
+      for (const row of filtered) {
+        const tr = document.createElement("tr");
+        const values = [row.name || "Sin nombre", row.email || "Sin correo", row.accountStatus || "Sin estado",
+          row.plan || "Sin membresía", formatDate(row.expiresAt)];
+        for (const value of values) {
+          const td = document.createElement("td");
+          td.textContent = value;
+          tr.appendChild(td);
+        }
+        studentsTableBody.appendChild(tr);
+      }
+    }
+
+    async function loadStudents() {
+      setStudentsMessage("Consultando cuentas en Firestore…");
+      studentsTableWrap.hidden = true;
+      studentsEmpty.hidden = true;
+      try {
+        const [usersSnapshot, membershipsSnapshot] = await Promise.all([
+          getDocs(collection(db, "users")),
+          getDocs(collection(db, "memberships"))
+        ]);
+        const memberships = new Map(membershipsSnapshot.docs.map(doc => [doc.id, doc.data()]));
+        studentRows = usersSnapshot.docs.map(doc => {
+          const user = doc.data();
+          const membership = memberships.get(doc.id) || {};
+          return {
+            uid: doc.id,
+            name: user.displayName || user.name || "",
+            email: user.email || "",
+            accountStatus: user.accountStatus || "ACTIVE",
+            plan: membership.plan || "FREE",
+            expiresAt: membership.expiresAt || null
+          };
+        }).sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email, "es"));
+        renderStudents();
+        if (studentRows.length === 0) setStudentsMessage("La conexión funciona, pero todavía no hay estudiantes registrados.");
+        else if (!studentSearch.value.trim()) studentsMessage.hidden = true;
+      } catch (error) {
+        console.error("Error al consultar estudiantes:", error);
+        setStudentsMessage("No se pudo consultar Firestore. Verifica que las reglas permitan leer las colecciones users y memberships a tu rol administrativo.", true);
+      }
+    }
+
+    document.querySelectorAll(".open-module").forEach(button => {
+      button.addEventListener("click", () => {
+        if (button.dataset.module === "students") showStudentsModule();
+      });
+    });
+    document.getElementById("backToDashboard").addEventListener("click", showDashboard);
+    document.getElementById("refreshStudents").addEventListener("click", loadStudents);
+    studentSearch.addEventListener("input", renderStudents);
 
     function showLoginMessage(message, type = "error") {
       loginMessage.textContent = message;
@@ -157,7 +272,7 @@
     }
 
     function showLogin() {
-      accountPanel.style.display = "none";
+      accountPanel.style.display = "none";\n      showDashboard();
       document.querySelector(".brand").style.display = "block";
       loginPanel.style.display = "block";
     }
@@ -178,7 +293,7 @@
       document.getElementById("accountUid").textContent = user.uid;
       loginPanel.style.display = "none";
       document.querySelector(".brand").style.display = "none";
-      accountPanel.style.display = "block";
+      accountPanel.style.display = "block";\n      showDashboard();
     }
 
     loginForm.addEventListener("submit", async (event) => {

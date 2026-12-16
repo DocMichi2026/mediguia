@@ -60,7 +60,7 @@
     .students-table th{color:#315b86;background:#f6f9fd}
     .empty-state{padding:24px;text-align:center;color:#64788d;background:#f6f9fd;border-radius:12px;line-height:1.5}
     .module-message{padding:12px 14px;border-radius:10px;background:#f6f9fd;color:#315b86;margin:12px 0;line-height:1.5;font-size:14px}
-    .module-message.error{background:#fff0f0;color:#9b2525}
+    .module-message.error{background:#fff0f0;color:#9b2525}\n    .module-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}\n    .module-head h3{margin:0;color:#1d4f91}\n    .module-head button{width:auto;margin:0}
     [hidden]{display:none!important}
     @media(max-width:600px){body{padding:14px}.dashboard{width:100%}.dash-head h2{font-size:22px}}
   </style>
@@ -105,7 +105,8 @@
         <article class="dash-card">
           <h3>Estudiantes</h3>
           <p>Consultar cuentas, estados, membresías y dispositivos autorizados.</p>
-          <span class="status">Módulo pendiente de conexión</span>
+          <span class="status">Consulta de cuentas</span>
+          <button type="button" class="open-module" data-module="students">Abrir estudiantes</button>
         </article>
         <article class="dash-card">
           <h3>Membresías</h3>
@@ -133,6 +134,24 @@
           <span class="status">Módulo pendiente de conexión</span>
         </article>
       </div>
+      <section class="module-view" id="studentsModule">
+        <div class="module-head">
+          <div><h3>Estudiantes</h3><p class="muted" style="margin:6px 0 0">Cuentas registradas y membresías asociadas.</p></div>
+          <button type="button" class="secondary" id="backToDashboard">Volver al panel</button>
+        </div>
+        <div class="module-toolbar">
+          <input id="studentSearch" type="search" placeholder="Buscar por nombre, correo o UID" aria-label="Buscar estudiantes">
+          <button type="button" class="secondary" id="refreshStudents">Actualizar lista</button>
+        </div>
+        <div id="studentsMessage" class="module-message" role="status">Preparando consulta…</div>
+        <div id="studentsEmpty" class="empty-state" hidden>No hay cuentas registradas todavía.</div>
+        <div class="table-wrap" id="studentsTableWrap" hidden>
+          <table class="students-table">
+            <thead><tr><th>Nombre</th><th>Correo</th><th>Estado</th><th>Membresía</th><th>Vencimiento</th></tr></thead>
+            <tbody id="studentsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
       <div class="dash-note">
         <strong>Acceso verificado.</strong> La sesión y el rol administrativo están confirmados. Los módulos se habilitarán después de configurar las reglas específicas de Firestore y el almacenamiento privado.
       </div>
@@ -146,7 +165,7 @@
       onAuthStateChanged,
       signInWithEmailAndPassword,
       signOut
-    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";\n    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAxei_EY6eFg4pNZTolPUqT6tofXaUBydo",
@@ -158,13 +177,110 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
+    const auth = getAuth(app);\n    const db = getFirestore(app);
 
     const loginPanel = document.getElementById("loginPanel");
     const accountPanel = document.getElementById("accountPanel");
     const loginForm = document.getElementById("loginForm");
     const loginButton = document.getElementById("loginButton");
     const loginMessage = document.getElementById("loginMessage");
+    const dashboardGrid = document.querySelector(".dash-grid");
+    const dashboardNote = document.querySelector(".dash-note");
+    const studentsModule = document.getElementById("studentsModule");
+    const studentsMessage = document.getElementById("studentsMessage");
+    const studentsTableWrap = document.getElementById("studentsTableWrap");
+    const studentsTableBody = document.getElementById("studentsTableBody");
+    const studentsEmpty = document.getElementById("studentsEmpty");
+    const studentSearch = document.getElementById("studentSearch");
+    let studentRows = [];
+
+    function showDashboard() {
+      studentsModule.style.display = "none";
+      dashboardGrid.style.display = "grid";
+      dashboardNote.style.display = "block";
+    }
+
+    function showStudentsModule() {
+      dashboardGrid.style.display = "none";
+      dashboardNote.style.display = "none";
+      studentsModule.style.display = "block";
+      loadStudents();
+    }
+
+    function setStudentsMessage(message, isError = false) {
+      studentsMessage.textContent = message;
+      studentsMessage.className = isError ? "module-message error" : "module-message";
+      studentsMessage.hidden = false;
+    }
+
+    function formatDate(value) {
+      if (!value) return "—";
+      const date = typeof value.toDate === "function" ? value.toDate() : new Date(value);
+      return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("es-GT");
+    }
+
+    function renderStudents() {
+      const term = studentSearch.value.trim().toLocaleLowerCase();
+      const filtered = studentRows.filter(row =>
+        [row.name, row.email, row.uid].some(value => String(value || "").toLocaleLowerCase().includes(term))
+      );
+      studentsTableBody.replaceChildren();
+      studentsTableWrap.hidden = filtered.length === 0;
+      studentsEmpty.hidden = filtered.length !== 0 || studentRows.length !== 0;
+      for (const row of filtered) {
+        const tr = document.createElement("tr");
+        const values = [row.name || "Sin nombre", row.email || "Sin correo", row.accountStatus || "ACTIVE", row.plan || "FREE", formatDate(row.expiresAt)];
+        for (const value of values) {
+          const td = document.createElement("td");
+          td.textContent = value;
+          tr.appendChild(td);
+        }
+        studentsTableBody.appendChild(tr);
+      }
+      if (studentRows.length && !filtered.length) setStudentsMessage("No hay resultados para esa búsqueda.");
+      else if (studentRows.length) studentsMessage.hidden = true;
+    }
+
+    async function loadStudents() {
+      setStudentsMessage("Consultando cuentas en Firestore…");
+      studentsTableWrap.hidden = true;
+      studentsEmpty.hidden = true;
+      try {
+        const [usersSnapshot, membershipsSnapshot] = await Promise.all([
+          getDocs(collection(db, "users")),
+          getDocs(collection(db, "memberships"))
+        ]);
+        const memberships = new Map(membershipsSnapshot.docs.map(item => [item.id, item.data()]));
+        studentRows = usersSnapshot.docs.map(item => {
+          const userData = item.data();
+          const membership = memberships.get(item.id) || {};
+          return {
+            uid: item.id,
+            name: userData.displayName || userData.name || "",
+            email: userData.email || "",
+            accountStatus: userData.accountStatus || "ACTIVE",
+            plan: membership.plan || "FREE",
+            expiresAt: membership.expiresAt || null
+          };
+        }).sort((a, b) => (a.name || a.email || a.uid).localeCompare(b.name || b.email || b.uid, "es"));
+        renderStudents();
+        if (!studentRows.length) setStudentsMessage("La conexión funciona, pero todavía no hay cuentas registradas en users.");
+        else if (!studentSearch.value.trim()) studentsMessage.hidden = true;
+      } catch (error) {
+        console.error("Error al consultar estudiantes:", error);
+        setStudentsMessage("No se pudo consultar Firestore. Revisa las reglas de lectura de users y memberships. Código: " + (error.code || "desconocido"), true);
+      }
+    }
+
+    document.querySelectorAll(".open-module").forEach(button => {
+      button.addEventListener("click", () => {
+        if (button.dataset.module === "students") showStudentsModule();
+      });
+    });
+    document.getElementById("backToDashboard").addEventListener("click", showDashboard);
+    document.getElementById("refreshStudents").addEventListener("click", loadStudents);
+    studentSearch.addEventListener("input", renderStudents);
+
 
     function showLoginMessage(message, type = "error") {
       loginMessage.textContent = message;
@@ -194,7 +310,7 @@
       loginPanel.style.display = "none";
       document.querySelector(".brand").style.display = "none";
       document.querySelector(".shell").classList.add("admin-open");
-      accountPanel.style.display = "block";
+      accountPanel.style.display = "block";\n      showDashboard();
     }
 
     loginForm.addEventListener("submit", async (event) => {

@@ -60,7 +60,10 @@
     .students-table th{color:#315b86;background:#f6f9fd}
     .empty-state{padding:24px;text-align:center;color:#64788d;background:#f6f9fd;border-radius:12px;line-height:1.5}
     .module-message{padding:12px 14px;border-radius:10px;background:#f6f9fd;color:#315b86;margin:12px 0;line-height:1.5;font-size:14px}
-    .module-message.error{background:#fff0f0;color:#9b2525}\n    .module-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}\n    .module-head h3{margin:0;color:#1d4f91}\n    .module-head button{width:auto;margin:0}
+    .module-message.error{background:#fff0f0;color:#9b2525}
+    .module-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .module-head h3{margin:0;color:#1d4f91}
+    .module-head button{width:auto;margin:0}
     [hidden]{display:none!important}
     @media(max-width:600px){body{padding:14px}.dashboard{width:100%}.dash-head h2{font-size:22px}}
   </style>
@@ -165,7 +168,8 @@
       onAuthStateChanged,
       signInWithEmailAndPassword,
       signOut
-    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";\n    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAxei_EY6eFg4pNZTolPUqT6tofXaUBydo",
@@ -177,7 +181,8 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);\n    const db = getFirestore(app);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
 
     const loginPanel = document.getElementById("loginPanel");
     const accountPanel = document.getElementById("accountPanel");
@@ -310,7 +315,8 @@
       loginPanel.style.display = "none";
       document.querySelector(".brand").style.display = "none";
       document.querySelector(".shell").classList.add("admin-open");
-      accountPanel.style.display = "block";\n      showDashboard();
+      accountPanel.style.display = "block";
+      showDashboard();
     }
 
     loginForm.addEventListener("submit", async (event) => {

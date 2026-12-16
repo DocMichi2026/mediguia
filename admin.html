@@ -132,6 +132,13 @@
           <span class="status">Módulo pendiente de conexión</span>
         </article>
         <article class="dash-card">
+          <h3>Diagnóstico de Firestore</h3>
+          <p>Verifica desde el servidor que Firestore permita leer, crear y eliminar un documento temporal.</p>
+          <span class="status">Solo OWNER y CO-OWNER</span>
+          <button type="button" id="runFirestoreDiagnostic">Probar conexión Firestore</button>
+          <div id="firestoreDiagnosticMessage" class="module-message" role="status" aria-live="polite" hidden></div>
+        </article>
+        <article class="dash-card">
           <h3>Auditoría</h3>
           <p>Consultar las acciones realizadas por OWNER y CO-OWNER.</p>
           <span class="status">Módulo pendiente de conexión</span>
@@ -276,6 +283,42 @@
         setStudentsMessage("No se pudo consultar Firestore. Revisa las reglas de lectura de users y memberships. Código: " + (error.code || "desconocido"), true);
       }
     }
+
+    const firestoreDiagnosticButton = document.getElementById("runFirestoreDiagnostic");
+    const firestoreDiagnosticMessage = document.getElementById("firestoreDiagnosticMessage");
+
+    firestoreDiagnosticButton.addEventListener("click", async () => {
+      firestoreDiagnosticButton.disabled = true;
+      firestoreDiagnosticButton.textContent = "Ejecutando prueba…";
+      firestoreDiagnosticMessage.hidden = false;
+      firestoreDiagnosticMessage.className = "module-message";
+      firestoreDiagnosticMessage.textContent = "Conectando con el servicio seguro de MediGuía…";
+      try {
+        const user = auth.currentUser;
+        if (!user) throw new Error("La sesión expiró. Inicia sesión nuevamente.");
+        const idToken = await user.getIdToken(true);
+        const response = await fetch("https://mediguia-activation-api.victoryurememanuel.workers.dev/admin/diagnostics/firestore", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + idToken,
+            "Content-Type": "application/json"
+          },
+          body: "{}"
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.ok !== true) {
+          throw new Error(result.error || "La prueba no pudo completarse. Código HTTP: " + response.status);
+        }
+        firestoreDiagnosticMessage.className = "module-message";
+        firestoreDiagnosticMessage.textContent = "Correcto: Firestore permitió leer, escribir y eliminar el documento temporal.";
+      } catch (error) {
+        firestoreDiagnosticMessage.className = "module-message error";
+        firestoreDiagnosticMessage.textContent = error.message || "No se pudo completar el diagnóstico.";
+      } finally {
+        firestoreDiagnosticButton.disabled = false;
+        firestoreDiagnosticButton.textContent = "Volver a probar Firestore";
+      }
+    });
 
     document.querySelectorAll(".open-module").forEach(button => {
       button.addEventListener("click", () => {

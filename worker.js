@@ -245,7 +245,10 @@ export default {
       return new Response(response.body, { status: response.status, headers });
     } catch (error) {
       const status = error.status || (error.message?.includes("Inicia sesión") ? 401 : 400);
-      return json({ error: error.message || "Error interno." }, status);
+      const failure = json({ error: error.message || "Error interno." }, status);
+      const headers = new Headers(failure.headers);
+      for (const [k, v] of Object.entries(cors)) headers.set(k, v);
+      return new Response(failure.body, { status: failure.status, headers });
     }
   }
 };

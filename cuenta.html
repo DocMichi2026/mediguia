@@ -416,7 +416,7 @@
         </div>
       </section>
       <div class="dash-note admin-note">
-        <strong>Acceso verificado.</strong> La sesión y el rol administrativo están confirmados. Los módulos se habilitarán después de configurar las reglas específicas de Firestore y el almacenamiento privado.
+        <strong>Acceso verificado.</strong> La sesión y el rol administrativo están confirmados. Las operaciones protegidas se validan en el servidor; los módulos marcados como pendientes requieren completar sus flujos antes de habilitarse.
       </div>
     </section>
 </main>
@@ -550,6 +550,7 @@
   function showAccount(user){
     $("authLayout").hidden=true;
     $("accountPanel").hidden=false;
+    document.querySelector(".intro p").textContent="Consulta tu cuenta, tu acceso y las opciones de membresía de MediGuía.";
     $("accountName").textContent=user.displayName||"Estudiante";
     $("accountEmail").textContent=user.email||"";
   }
@@ -612,6 +613,7 @@
     if(!user){
       $("authLayout").hidden=false;
       $("accountPanel").hidden=true;
+      document.querySelector(".intro p").textContent="Regístrate o inicia sesión para acceder a tu cuenta de MediGuía.";
       $("adminPanel").hidden=true;
       $("adminOpenButton").hidden=true;
       $("accountAdminRole").hidden=true;

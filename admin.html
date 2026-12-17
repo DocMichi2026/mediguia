@@ -278,7 +278,8 @@
     const loginMessage = document.getElementById("loginMessage");
     const dashboardGrid = document.querySelector(".dash-grid");
     const dashboardNote = document.querySelector(".dash-note");
-    const studentsModule = document.getElementById("studentsModule");\n    const coOwnersModule = document.getElementById("coOwnersModule");
+    const studentsModule = document.getElementById("studentsModule");
+    const coOwnersModule = document.getElementById("coOwnersModule");
     const studentsMessage = document.getElementById("studentsMessage");
     const studentsTableWrap = document.getElementById("studentsTableWrap");
     const studentsTableBody = document.getElementById("studentsTableBody");
@@ -621,7 +622,8 @@
       }
     });
     document.getElementById("refreshCodes").addEventListener("click", loadCodes);
-    document.getElementById("backFromCodes").addEventListener("click", showDashboard);\n    document.getElementById("backFromCoOwners").addEventListener("click", showDashboard);
+    document.getElementById("backFromCodes").addEventListener("click", showDashboard);
+    document.getElementById("backFromCoOwners").addEventListener("click", showDashboard);
 
     const coOwnersMessage = document.getElementById("coOwnersMessage");
     const coOwnersTableBody = document.getElementById("coOwnersTableBody");
@@ -750,7 +752,8 @@
     document.querySelectorAll(".open-module").forEach(button => {
       button.addEventListener("click", () => {
         if (button.dataset.module === "students") showStudentsModule();
-        if (button.dataset.module === "codes") showCodesModule();\n        if (button.dataset.module === "coowners") showCoOwnersModule();
+        if (button.dataset.module === "codes") showCodesModule();
+        if (button.dataset.module === "coowners") showCoOwnersModule();
       });
     });
     document.getElementById("backToDashboard").addEventListener("click", showDashboard);
@@ -782,7 +785,8 @@
 
       document.getElementById("rolePill").textContent = role;
       document.getElementById("accountEmail").textContent = user.email || "Sin correo";
-      document.getElementById("accountUid").textContent = user.uid;\n      document.getElementById("coOwnersCard").style.display = role === "OWNER" ? "" : "none";
+      document.getElementById("accountUid").textContent = user.uid;
+      document.getElementById("coOwnersCard").style.display = role === "OWNER" ? "" : "none";
       loginPanel.style.display = "none";
       document.querySelector(".brand").style.display = "none";
       document.querySelector(".shell").classList.add("admin-open");

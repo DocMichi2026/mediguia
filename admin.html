@@ -290,6 +290,7 @@
     function showDashboard() {
       studentsModule.style.display = "none";
       document.getElementById("codesModule").style.display = "none";
+      coOwnersModule.style.display = "none";
       dashboardGrid.style.display = "grid";
       dashboardNote.style.display = "block";
     }
@@ -298,6 +299,7 @@
       dashboardGrid.style.display = "none";
       dashboardNote.style.display = "none";
       studentsModule.style.display = "none";
+      coOwnersModule.style.display = "none";
       document.getElementById("codesModule").style.display = "block";
       loadCodes();
     }
@@ -306,6 +308,7 @@
       document.getElementById("codesModule").style.display = "none";
       dashboardGrid.style.display = "none";
       dashboardNote.style.display = "none";
+      coOwnersModule.style.display = "none";
       studentsModule.style.display = "block";
       loadStudents();
     }

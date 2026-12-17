@@ -178,6 +178,22 @@
     $("membershipExpiry").textContent=expiry?new Date(expiry).toLocaleDateString("es-GT"):(membership.plan==="VIP"?"Permanente":"—");
   }
 
+
+  async function continuePendingContent(user){
+    const path=sessionStorage.getItem("mediguia_pending_content");
+    if(!path) return;
+    sessionStorage.removeItem("mediguia_pending_content");
+    const token=await user.getIdToken(true);
+    const response=await fetch(WORKER_URL+"/content-ticket",{
+      method:"POST",
+      headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+      body:JSON.stringify({deviceId:DEVICE_ID,path})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.url) throw new Error(data.error||"No se pudo abrir el contenido solicitado.");
+    window.location.href=data.url;
+  }
+
   function showAccount(user){
     $("authLayout").hidden=true;
     $("accountPanel").hidden=false;
@@ -236,7 +252,7 @@
   $("logoutButton").addEventListener("click",()=>signOut(auth));
   onAuthStateChanged(auth,async user=>{
     if(!user){$("authLayout").hidden=false;$("accountPanel").hidden=true;return;}
-    try{await syncProfile(user);showAccount(user);await refreshMembership(user);}
+    try{await syncProfile(user);showAccount(user);await refreshMembership(user);await continuePendingContent(user);}
     catch(error){
       showAccount(user);
       if(String(error.message||"").toLowerCase().includes("pendiente de autorización")){
@@ -244,6 +260,7 @@
         $("redeemButton").disabled=true;
         message("redeemMessage",error.message);
         await refreshMembership(user).catch(refreshError => message("redeemMessage",error.message+" "+refreshError.message));
+        await continuePendingContent(user).catch(contentError => message("redeemMessage",contentError.message));
       } else {
         message("redeemMessage","Tu sesión está activa, pero no se pudo actualizar la información de tu cuenta: "+error.message);
       }

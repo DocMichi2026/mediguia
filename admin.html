@@ -257,7 +257,7 @@
         </div>
         <div class="dash-card" style="margin-top:18px">
           <p><strong>WhatsApp 1:</strong> +502 4240 2915 (visible para estudiantes)</p>
-          <p style="margin-top:10px"><strong>WhatsApp 2:</strong> +502 3612 1526</p>
+          <p style="margin-top:10px"><strong>WhatsApp 2:</strong> <span id="whatsAppSecondaryPhone">Consultando configuración…</span></p>
           <label style="display:flex;align-items:center;gap:10px;margin-top:18px">
             <input id="whatsAppSecondaryEnabled" type="checkbox" style="width:20px;height:20px">
             Mostrar WhatsApp 2 a los estudiantes
@@ -679,7 +679,9 @@
       try {
         const result = await adminApi("/admin/whatsapp-settings");
         whatsAppSecondaryEnabled.checked = result.secondaryEnabled === true;
-        setWhatsAppSettingsMessage("Configuración cargada. WhatsApp 2 está " + (result.secondaryEnabled ? "visible." : "oculto."));
+        document.getElementById("whatsAppSecondaryPhone").textContent = result.secondaryConfigured ? "+" + result.secondaryPhone : "Número aún no configurado en Cloudflare";
+        whatsAppSecondaryEnabled.disabled = !result.secondaryConfigured;
+        setWhatsAppSettingsMessage(result.secondaryConfigured ? ("Configuración cargada. WhatsApp 2 está " + (result.secondaryEnabled ? "visible." : "oculto.")) : "Configura primero el secreto WHATSAPP_SECONDARY en Cloudflare para habilitar esta opción.", !result.secondaryConfigured);
       } catch (error) {
         setWhatsAppSettingsMessage(error.message || "No se pudo consultar la configuración.", true);
       } finally {

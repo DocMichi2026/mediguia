@@ -465,7 +465,7 @@ async function getMyAccount(env, student, deviceId) {
   const expired = membershipPlan !== "VIP" && expiryDate && Number.isFinite(expiryDate.getTime()) && expiryDate <= new Date();
   const membershipStatus = storedStatus === "ACTIVE" && !expired ? "ACTIVE" : (expired ? "EXPIRED" : storedStatus);
   const membershipValid = membershipStatus === "ACTIVE" && ["PREMIUM", "VIP"].includes(membershipPlan);
-  const effectivePlan = authorized && membershipValid ? membershipPlan : "FREE";
+  // Las cuentas administrativas reciben acceso efectivo equivalente a VIP sin crear una membresía comercial.\n  const effectivePlan = adminAccount ? "VIP" : (authorized && membershipValid ? membershipPlan : "FREE");
 
   return json({
     ok: true,

@@ -163,7 +163,7 @@
         <div id="studentsEmpty" class="empty-state" hidden>No hay cuentas registradas todavía.</div>
         <div class="table-wrap" id="studentsTableWrap" hidden>
           <table class="students-table">
-            <thead><tr><th>Nombre</th><th>Correo</th><th>Estado de cuenta</th><th>Plan</th><th>Estado de membresía</th><th>Vencimiento</th><th>Acción</th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Correo</th><th>Estado de cuenta</th><th>Plan</th><th>Estado de membresía</th><th>Vencimiento</th><th>Dispositivo</th><th>Acciones</th></tr></thead>
             <tbody id="studentsTableBody"></tbody>
           </table>
         </div>
@@ -297,22 +297,68 @@
           td.textContent = value;
           tr.appendChild(td);
         }
+        const deviceCell = document.createElement("td");
+        deviceCell.textContent = row.deviceStatus === "PENDING" ? "Cambio pendiente" : (row.deviceStatus === "AUTHORIZED" ? "Autorizado" : "Sin registrar");
+        tr.appendChild(deviceCell);
+
         const actionCell = document.createElement("td");
+        if (row.deviceStatus === "PENDING") {
+          const approveButton = document.createElement("button");
+          approveButton.type = "button";
+          approveButton.className = "secondary";
+          approveButton.textContent = "Aprobar dispositivo";
+          approveButton.style.margin = "0 0 8px";
+          approveButton.addEventListener("click", () => approveStudentDevice(row));
+          actionCell.appendChild(approveButton);
+        }
+        if (row.deviceStatus === "AUTHORIZED") {
+          const deviceResetButton = document.createElement("button");
+          deviceResetButton.type = "button";
+          deviceResetButton.className = "secondary";
+          deviceResetButton.textContent = "Restablecer dispositivo";
+          deviceResetButton.style.margin = "0 0 8px";
+          deviceResetButton.addEventListener("click", () => resetStudentDevice(row));
+          actionCell.appendChild(deviceResetButton);
+        }
         if (row.plan && row.plan !== "FREE") {
           const resetButton = document.createElement("button");
           resetButton.type = "button";
           resetButton.className = "secondary";
           resetButton.textContent = "Pasar a FREE";
+          resetButton.style.margin = "0";
           resetButton.addEventListener("click", () => resetStudentMembership(row));
           actionCell.appendChild(resetButton);
-        } else {
-          actionCell.textContent = "—";
         }
+        if (!actionCell.childElementCount) actionCell.textContent = "—";
         tr.appendChild(actionCell);
         studentsTableBody.appendChild(tr);
       }
       if (studentRows.length && !filtered.length) setStudentsMessage("No hay resultados para esa búsqueda.");
       else if (studentRows.length) studentsMessage.hidden = true;
+    }
+
+    async function approveStudentDevice(row) {
+      const email = row.email || row.uid;
+      if (!confirm("¿Autorizar el nuevo dispositivo solicitado por " + email + "? El dispositivo anterior dejará de estar autorizado.")) return;
+      try {
+        await adminApi("/admin/devices/approve", { method: "POST", body: JSON.stringify({ uid: row.uid }) });
+        setStudentsMessage("Nuevo dispositivo autorizado para " + email + ".");
+        await loadStudents();
+      } catch (error) {
+        setStudentsMessage(error.message || "No se pudo autorizar el dispositivo.", true);
+      }
+    }
+
+    async function resetStudentDevice(row) {
+      const email = row.email || row.uid;
+      if (!confirm("¿Restablecer el dispositivo de " + email + "? El siguiente dispositivo que inicie sesión quedará autorizado automáticamente.")) return;
+      try {
+        await adminApi("/admin/devices/reset", { method: "POST", body: JSON.stringify({ uid: row.uid }) });
+        setStudentsMessage("Autorización de dispositivo restablecida para " + email + ".");
+        await loadStudents();
+      } catch (error) {
+        setStudentsMessage(error.message || "No se pudo restablecer el dispositivo.", true);
+      }
     }
 
     async function resetStudentMembership(row) {

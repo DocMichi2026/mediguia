@@ -71,6 +71,17 @@
     .crown-role{display:inline-flex;align-items:center;gap:5px;font-weight:800;color:#8a6200}
     @media(max-width:600px){.admin-head h2{font-size:22px}}
 
+
+    .dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+    .dash-card{background:#fff;border:1px solid #e1ebf7;border-radius:16px;padding:20px;box-shadow:0 8px 22px rgba(34,83,135,.06)}
+    .dash-card h3{margin:0 0 8px;color:#1d4f91;font-size:17px}
+    .dash-card p{margin:0;color:#64788d;font-size:14px;line-height:1.5}
+    .dash-card .status{display:inline-block;margin-top:14px;font-size:11px;font-weight:700;color:#64788d;background:#f0f4f8;padding:6px 9px;border-radius:999px}
+    .module-view{display:none;background:#fff;border:1px solid #e1ebf7;border-radius:16px;padding:20px;box-shadow:0 8px 22px rgba(34,83,135,.06)}
+    .dash-note{background:#eaf3ff;border:1px solid #d7e8fb;border-radius:14px;padding:16px;margin-top:20px;color:#315b86;font-size:14px;line-height:1.5}
+    .identity{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e1ebf7;border-radius:14px;padding:14px 16px;margin-bottom:20px;overflow-wrap:anywhere}
+    .identity div{min-width:0;flex:1}
+    .identity small{color:#64788d;word-break:break-all}
   </style>
 </head>
 <body>
@@ -487,7 +498,9 @@
     message("loginMessage","Verificando tus datos...");
     try{
       const credential=await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value);
-      await syncProfile(credential.user);
+      const tokenResult=await credential.user.getIdTokenResult(true);
+      const role=tokenResult.claims.role;
+      if(role!=="OWNER"&&role!=="CO-OWNER") await syncProfile(credential.user);
       if(fromWelcome){ finishWelcome(); return; }
       showAccount(credential.user);
     }catch(error){message("loginMessage",friendlyError(error));}

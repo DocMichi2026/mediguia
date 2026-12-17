@@ -93,6 +93,16 @@
       <button class="btn" id="redeemButton" type="submit">Canjear código</button>
     </form>
     <p class="message" id="redeemMessage" role="status" aria-live="polite"></p>
+    <h2 style="margin-top:26px">Solicitar membresía</h2>
+    <p class="muted">Si deseas adquirir Premium o VIP, comunícate con nosotros por WhatsApp para recibir los datos de transferencia y enviar tu comprobante.</p>
+    <label for="whatsAppPlan">Membresía que deseas solicitar</label>
+    <select id="whatsAppPlan" style="width:100%;padding:12px 13px;border:1px solid #cbd8e8;border-radius:9px;font-size:16px">
+      <option value="PREMIUM">Premium</option>
+      <option value="VIP">VIP</option>
+    </select>
+    <div id="whatsAppContactOptions" style="display:grid;gap:10px;margin-top:14px">
+      <p class="muted">Cargando opciones de contacto…</p>
+    </div>
     <button class="btn secondary" id="logoutButton" type="button">Cerrar sesión</button>
   </section>
 </main>
@@ -181,6 +191,33 @@
   }
 
 
+  async function loadWhatsAppContactOptions(user){
+    const container = $("whatsAppContactOptions");
+    container.replaceChildren();
+    try {
+      const response = await fetch(WORKER_URL + "/whatsapp-options", { cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.ok !== true || !Array.isArray(data.options)) throw new Error("No se pudieron cargar los contactos.");
+      for (const option of data.options) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn" + (option.id === "secondary" ? " secondary" : "");
+        button.textContent = "Contactar por " + option.label;
+        button.addEventListener("click", () => {
+          const plan = $("whatsAppPlan").value;
+          const name = user.displayName || "Estudiante";
+          const email = user.email || "";
+          const text = "Hola, soy " + name + ". Mi correo de MediGuía es " + email + ". Quisiera solicitar la membresía " + plan + ". ¿Podrían indicarme los datos para realizar la transferencia y enviar el comprobante?";
+          window.open("https://wa.me/" + option.phone + "?text=" + encodeURIComponent(text), "_blank", "noopener,noreferrer");
+        });
+        container.appendChild(button);
+      }
+      if (!data.options.length) container.textContent = "No hay contactos de WhatsApp disponibles en este momento.";
+    } catch (error) {
+      container.textContent = error.message || "No se pudieron cargar las opciones de WhatsApp.";
+    }
+  }
+
   async function continuePendingContent(user){
     const path=sessionStorage.getItem("mediguia_pending_content");
     if(!path) return;
@@ -256,9 +293,10 @@
   $("logoutButton").addEventListener("click",()=>signOut(auth));
   onAuthStateChanged(auth,async user=>{
     if(!user){$("authLayout").hidden=false;$("accountPanel").hidden=true;return;}
-    try{await syncProfile(user);if(fromWelcome){finishWelcome();return;}showAccount(user);await refreshMembership(user);await continuePendingContent(user);}
+    try{await syncProfile(user);if(fromWelcome){finishWelcome();return;}showAccount(user);await refreshMembership(user);await loadWhatsAppContactOptions(user);await continuePendingContent(user);}
     catch(error){
       showAccount(user);
+      await loadWhatsAppContactOptions(user);
       if(String(error.message||"").toLowerCase().includes("pendiente de autorización")){
         $("accountDeviceStatus").textContent="Cambio pendiente de autorización";
         $("redeemButton").disabled=true;

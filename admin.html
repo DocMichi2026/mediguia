@@ -782,7 +782,7 @@
 
       document.getElementById("rolePill").textContent = role;
       document.getElementById("accountEmail").textContent = user.email || "Sin correo";
-      document.getElementById("accountUid").textContent = user.uid;\n      document.getElementById("coOwnersCard").hidden = role !== "OWNER";
+      document.getElementById("accountUid").textContent = user.uid;\n      document.getElementById("coOwnersCard").style.display = role === "OWNER" ? "" : "none";
       loginPanel.style.display = "none";
       document.querySelector(".brand").style.display = "none";
       document.querySelector(".shell").classList.add("admin-open");

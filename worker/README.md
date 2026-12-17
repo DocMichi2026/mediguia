@@ -38,7 +38,7 @@ Si el panel separa el comando de compilación del comando de despliegue, deja el
 Wrangler configura el binding R2 `EXAMS_BUCKET` con el bucket `mediguia-exams-private`. Los secretos no se guardan en Git:
 
 - `WHATSAPP_SECONDARY` debe permanecer configurado como secreto en Cloudflare.
-- Las credenciales de servicio de Firebase deben permanecer configuradas como secretos/variables protegidas en Cloudflare, según la configuración existente.
+- `FIREBASE_SERVICE_ACCOUNT_JSON` debe permanecer configurado como secreto en Cloudflare; el Worker lo necesita para autenticar las operaciones administrativas y de Firestore.
 
 No reemplaces ni elimines secretos, bindings o recursos existentes durante el cambio de repositorio.
 

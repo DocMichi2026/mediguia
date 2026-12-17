@@ -132,10 +132,11 @@
           <p>Organizar los materiales que estarán disponibles para cuentas FREE.</p>
           <span class="status">Módulo pendiente de conexión</span>
         </article>
-        <article class="dash-card">
+        <article class="dash-card" id="coOwnersCard">
           <h3>Co-propietarios</h3>
-          <p>Consultar administradores e invitaciones de acceso.</p>
-          <span class="status">Módulo pendiente de conexión</span>
+          <p>Generar invitaciones seguras, consultar accesos y revocar permisos.</p>
+          <span class="status">Administración exclusiva de OWNER</span>
+          <button type="button" class="open-module" data-module="coowners">Administrar co-propietarios</button>
         </article>
         <article class="dash-card">
           <h3>Diagnóstico de Firestore</h3>
@@ -211,6 +212,38 @@
           </table>
         </div>
       </section>
+      <section class="module-view" id="coOwnersModule">
+        <div class="module-head">
+          <div><h3>Co-propietarios</h3><p class="muted" style="margin:6px 0 0">Solo OWNER puede invitar o retirar permisos administrativos.</p></div>
+          <button type="button" class="secondary" id="backFromCoOwners">Volver al panel</button>
+        </div>
+        <div class="dash-card" style="margin-top:18px">
+          <h3>Crear invitación CO-OWNER</h3>
+          <p>El enlace se puede utilizar una sola vez y vence en 24 horas. La persona deberá iniciar sesión o crear una cuenta y verificar su correo.</p>
+          <button type="button" id="createCoOwnerInvitation">Generar enlace de invitación</button>
+          <div id="coOwnerInviteNotice" class="module-message" hidden></div>
+        </div>
+        <div class="module-toolbar">
+          <strong>Co-propietarios activos</strong>
+          <button type="button" class="secondary" id="refreshCoOwners">Actualizar</button>
+        </div>
+        <div id="coOwnersMessage" class="module-message" role="status">Cargando administradores e invitaciones…</div>
+        <div class="empty-state" id="coOwnersEmpty" hidden>No hay co-propietarios activos.</div>
+        <div class="table-wrap" id="coOwnersTableWrap" hidden>
+          <table class="students-table" style="min-width:620px">
+            <thead><tr><th>Nombre</th><th>Correo</th><th>Acceso desde</th><th>Acción</th></tr></thead>
+            <tbody id="coOwnersTableBody"></tbody>
+          </table>
+        </div>
+        <div class="module-toolbar"><strong>Invitaciones</strong></div>
+        <div class="empty-state" id="coOwnerInvitesEmpty" hidden>No hay invitaciones registradas.</div>
+        <div class="table-wrap" id="coOwnerInvitesTableWrap" hidden>
+          <table class="students-table" style="min-width:760px">
+            <thead><tr><th>Estado</th><th>Creada</th><th>Vence</th><th>Creada por</th><th>Usada por</th><th>Acción</th></tr></thead>
+            <tbody id="coOwnerInvitesTableBody"></tbody>
+          </table>
+        </div>
+      </section>
       <div class="dash-note">
         <strong>Acceso verificado.</strong> La sesión y el rol administrativo están confirmados. Los módulos se habilitarán después de configurar las reglas específicas de Firestore y el almacenamiento privado.
       </div>
@@ -245,7 +278,7 @@
     const loginMessage = document.getElementById("loginMessage");
     const dashboardGrid = document.querySelector(".dash-grid");
     const dashboardNote = document.querySelector(".dash-note");
-    const studentsModule = document.getElementById("studentsModule");
+    const studentsModule = document.getElementById("studentsModule");\n    const coOwnersModule = document.getElementById("coOwnersModule");
     const studentsMessage = document.getElementById("studentsMessage");
     const studentsTableWrap = document.getElementById("studentsTableWrap");
     const studentsTableBody = document.getElementById("studentsTableBody");
@@ -274,6 +307,15 @@
       dashboardNote.style.display = "none";
       studentsModule.style.display = "block";
       loadStudents();
+    }
+
+    function showCoOwnersModule() {
+      dashboardGrid.style.display = "none";
+      dashboardNote.style.display = "none";
+      studentsModule.style.display = "none";
+      document.getElementById("codesModule").style.display = "none";
+      coOwnersModule.style.display = "block";
+      loadCoOwners();
     }
 
     function setStudentsMessage(message, isError = false) {
@@ -579,7 +621,95 @@
       }
     });
     document.getElementById("refreshCodes").addEventListener("click", loadCodes);
-    document.getElementById("backFromCodes").addEventListener("click", showDashboard);
+    document.getElementById("backFromCodes").addEventListener("click", showDashboard);\n    document.getElementById("backFromCoOwners").addEventListener("click", showDashboard);
+
+    const coOwnersMessage = document.getElementById("coOwnersMessage");
+    const coOwnersTableBody = document.getElementById("coOwnersTableBody");
+    const coOwnerInvitesTableBody = document.getElementById("coOwnerInvitesTableBody");
+    function setCoOwnersMessage(text, isError = false) {
+      coOwnersMessage.textContent = text;
+      coOwnersMessage.className = isError ? "module-message error" : "module-message";
+      coOwnersMessage.hidden = false;
+    }
+    function addCoOwnerCell(row, value) {
+      const cell = document.createElement("td");
+      cell.textContent = value == null || value === "" ? "—" : String(value);
+      row.appendChild(cell);
+      return cell;
+    }
+    async function loadCoOwners() {
+      setCoOwnersMessage("Consultando co-propietarios e invitaciones…");
+      document.getElementById("coOwnersTableWrap").hidden = true;
+      document.getElementById("coOwnerInvitesTableWrap").hidden = true;
+      try {
+        const result = await adminApi("/admin/coowners");
+        const coOwners = Array.isArray(result.coOwners) ? result.coOwners : [];
+        const invitations = Array.isArray(result.invitations) ? result.invitations : [];
+        coOwnersTableBody.replaceChildren();
+        document.getElementById("coOwnersEmpty").hidden = coOwners.length !== 0;
+        document.getElementById("coOwnersTableWrap").hidden = coOwners.length === 0;
+        for (const person of coOwners) {
+          const row = document.createElement("tr");
+          addCoOwnerCell(row, person.name);
+          addCoOwnerCell(row, person.email);
+          addCoOwnerCell(row, formatDate(person.grantedAt));
+          const action = document.createElement("td");
+          const revoke = document.createElement("button");
+          revoke.type = "button"; revoke.className = "secondary"; revoke.textContent = "Revocar acceso";
+          revoke.addEventListener("click", async () => {
+            if (!confirm("¿Retirar los permisos CO-OWNER de " + (person.email || person.uid) + "? Su acceso administrativo quedará bloqueado inmediatamente.")) return;
+            revoke.disabled = true;
+            try { await adminApi("/admin/coowners/revoke", { method: "POST", body: JSON.stringify({ uid: person.uid }) }); await loadCoOwners(); }
+            catch (error) { setCoOwnersMessage(error.message || "No se pudo revocar el acceso.", true); revoke.disabled = false; }
+          });
+          action.appendChild(revoke); row.appendChild(action); coOwnersTableBody.appendChild(row);
+        }
+        coOwnerInvitesTableBody.replaceChildren();
+        document.getElementById("coOwnerInvitesEmpty").hidden = invitations.length !== 0;
+        document.getElementById("coOwnerInvitesTableWrap").hidden = invitations.length === 0;
+        for (const invitation of invitations) {
+          const row = document.createElement("tr");
+          const expired = invitation.status === "ACTIVE" && invitation.expiresAt && new Date(invitation.expiresAt) <= new Date();
+          addCoOwnerCell(row, expired ? "EXPIRADA" : invitation.status);
+          addCoOwnerCell(row, formatDate(invitation.createdAt));
+          addCoOwnerCell(row, formatDate(invitation.expiresAt));
+          addCoOwnerCell(row, invitation.createdByEmail);
+          addCoOwnerCell(row, invitation.redeemedByEmail);
+          const action = document.createElement("td");
+          if (invitation.status === "ACTIVE" && !expired) {
+            const revoke = document.createElement("button");
+            revoke.type = "button"; revoke.className = "secondary"; revoke.textContent = "Revocar enlace";
+            revoke.addEventListener("click", async () => {
+              if (!confirm("¿Revocar esta invitación? El enlace dejará de funcionar.")) return;
+              revoke.disabled = true;
+              try { await adminApi("/admin/coowners/invitations/revoke", { method: "POST", body: JSON.stringify({ id: invitation.id }) }); await loadCoOwners(); }
+              catch (error) { setCoOwnersMessage(error.message || "No se pudo revocar la invitación.", true); revoke.disabled = false; }
+            });
+            action.appendChild(revoke);
+          } else action.textContent = "—";
+          row.appendChild(action); coOwnerInvitesTableBody.appendChild(row);
+        }
+        coOwnersMessage.hidden = true;
+      } catch (error) { setCoOwnersMessage(error.message || "No se pudo cargar el módulo.", true); }
+    }
+    document.getElementById("refreshCoOwners").addEventListener("click", loadCoOwners);
+    document.getElementById("createCoOwnerInvitation").addEventListener("click", async () => {
+      const button = document.getElementById("createCoOwnerInvitation");
+      const notice = document.getElementById("coOwnerInviteNotice");
+      button.disabled = true; button.textContent = "Generando enlace…"; notice.hidden = true;
+      try {
+        const result = await adminApi("/admin/coowners/invitations", { method: "POST", body: "{}" });
+        notice.hidden = false; notice.className = "module-message";
+        notice.textContent = "Invitación creada. Caduca: " + formatDate(result.expiresAt) + " · ";
+        const link = document.createElement("a"); link.href = result.link; link.textContent = "Abrir invitación"; link.target = "_blank"; link.rel = "noopener noreferrer";
+        notice.appendChild(link);
+        const copy = document.createElement("button"); copy.type = "button"; copy.className = "secondary"; copy.textContent = "Copiar enlace"; copy.style.marginLeft = "10px";
+        copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(result.link); copy.textContent = "Copiado"; } catch { copy.textContent = "No se pudo copiar"; } });
+        notice.appendChild(copy);
+        await loadCoOwners();
+      } catch (error) { notice.hidden = false; notice.className = "module-message error"; notice.textContent = error.message || "No se pudo generar la invitación."; }
+      finally { button.disabled = false; button.textContent = "Generar enlace de invitación"; }
+    });
 
     const firestoreDiagnosticButton = document.getElementById("runFirestoreDiagnostic");
     const firestoreDiagnosticMessage = document.getElementById("firestoreDiagnosticMessage");
@@ -620,7 +750,7 @@
     document.querySelectorAll(".open-module").forEach(button => {
       button.addEventListener("click", () => {
         if (button.dataset.module === "students") showStudentsModule();
-        if (button.dataset.module === "codes") showCodesModule();
+        if (button.dataset.module === "codes") showCodesModule();\n        if (button.dataset.module === "coowners") showCoOwnersModule();
       });
     });
     document.getElementById("backToDashboard").addEventListener("click", showDashboard);
@@ -652,7 +782,7 @@
 
       document.getElementById("rolePill").textContent = role;
       document.getElementById("accountEmail").textContent = user.email || "Sin correo";
-      document.getElementById("accountUid").textContent = user.uid;
+      document.getElementById("accountUid").textContent = user.uid;\n      document.getElementById("coOwnersCard").hidden = role !== "OWNER";
       loginPanel.style.display = "none";
       document.querySelector(".brand").style.display = "none";
       document.querySelector(".shell").classList.add("admin-open");

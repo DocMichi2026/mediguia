@@ -45,7 +45,7 @@
   </div>
 
   <section id="authLayout" class="layout">
-    <div class="card">
+    <div class="card" id="crear">
       <h2>Crear cuenta</h2>
       <form id="registerForm">
         <label for="registerName">Nombre</label>
@@ -60,7 +60,7 @@
       <p class="message" id="registerMessage" role="status" aria-live="polite"></p>
     </div>
 
-    <div class="card">
+    <div class="card" id="ingresar">
       <h2>Ya tengo una cuenta</h2>
       <form id="loginForm">
         <label for="loginEmail">Correo electrónico</label>
@@ -115,6 +115,8 @@
   };
   const WORKER_URL = "https://mediguia-activation-api.victoryurememanuel.workers.dev";
   const DEVICE_STORAGE_KEY = "mediguia_device_id_v1";
+  const fromWelcome = new URLSearchParams(location.search).get("from") === "welcome";
+  function finishWelcome(){ sessionStorage.setItem("mediguia_entry_choice_v1","done"); location.replace("index.html"); }
   function getDeviceId(){
     let id = localStorage.getItem(DEVICE_STORAGE_KEY);
     if(!id){
@@ -211,6 +213,7 @@
       const credential=await createUserWithEmailAndPassword(auth,$("registerEmail").value.trim(),$("registerPassword").value);
       await updateProfile(credential.user,{displayName:name});
       await syncProfile(credential.user,name);
+      if(fromWelcome){ finishWelcome(); return; }
       showAccount(credential.user);
     }catch(error){message("registerMessage",friendlyError(error));}
     finally{button.disabled=false;button.textContent="Crear cuenta";}
@@ -223,6 +226,7 @@
     try{
       const credential=await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value);
       await syncProfile(credential.user);
+      if(fromWelcome){ finishWelcome(); return; }
       showAccount(credential.user);
     }catch(error){message("loginMessage",friendlyError(error));}
     finally{button.disabled=false;button.textContent="Iniciar sesión";}
@@ -252,7 +256,7 @@
   $("logoutButton").addEventListener("click",()=>signOut(auth));
   onAuthStateChanged(auth,async user=>{
     if(!user){$("authLayout").hidden=false;$("accountPanel").hidden=true;return;}
-    try{await syncProfile(user);showAccount(user);await refreshMembership(user);await continuePendingContent(user);}
+    try{await syncProfile(user);if(fromWelcome){finishWelcome();return;}showAccount(user);await refreshMembership(user);await continuePendingContent(user);}
     catch(error){
       showAccount(user);
       if(String(error.message||"").toLowerCase().includes("pendiente de autorización")){

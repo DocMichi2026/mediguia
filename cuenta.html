@@ -94,8 +94,8 @@
     </form>
     <p class="message" id="redeemMessage" role="status" aria-live="polite"></p>
     <h2 style="margin-top:26px">Solicitar membresía</h2>
-    <p class="muted">Si deseas adquirir Premium o VIP, comunícate con nosotros por WhatsApp para recibir los datos de transferencia y enviar tu comprobante.</p>
-    <label for="whatsAppPlan">Membresía que deseas solicitar</label>
+    <p class="muted">¿Tienes dudas sobre Premium o VIP? Escríbenos por WhatsApp para conocer sus beneficios, diferencias y cómo obtener una membresía.</p>
+    <label for="whatsAppPlan">Membresía que te interesa conocer</label>
     <select id="whatsAppPlan" style="width:100%;padding:12px 13px;border:1px solid #cbd8e8;border-radius:9px;font-size:16px">
       <option value="PREMIUM">Premium</option>
       <option value="VIP">VIP</option>
@@ -207,7 +207,7 @@
           const plan = $("whatsAppPlan").value;
           const name = user.displayName || "Estudiante";
           const email = user.email || "";
-          const text = "Hola, soy " + name + ". Mi correo de MediGuía es " + email + ". Quisiera solicitar la membresía " + plan + ". ¿Podrían indicarme los datos para realizar la transferencia y enviar el comprobante?";
+          const text = "¡Hola! 😊 Mi nombre es " + name + " y tengo una cuenta en MediGuía con el correo " + email + ". Estoy interesado en conocer un poco más sobre sus membresías. En particular, quisiera saber qué beneficios incluye " + plan + ", cuáles son las diferencias entre PREMIUM y VIP y qué opciones tengo para adquirirlas. ¡Muchas gracias por su ayuda! 😊";
           window.open("https://wa.me/" + option.phone + "?text=" + encodeURIComponent(text), "_blank", "noopener,noreferrer");
         });
         container.appendChild(button);

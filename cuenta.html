@@ -163,7 +163,7 @@
 
   async function refreshMembership(user){
     const token=await user.getIdToken(true);
-    const response=await fetch(WORKER_URL+"/me",{headers:{"Authorization":"Bearer "+token}});
+    const response=await fetch(WORKER_URL+"/me",{headers:{"Authorization":"Bearer "+token,"X-MediGuia-Device":DEVICE_ID}});
     const data=await response.json().catch(()=>({}));
     if(!response.ok||data.ok!==true) throw new Error(data.error||"No se pudo consultar la membresía.");
     $("accountStatus").textContent=data.accountStatus||"ACTIVE";
@@ -218,7 +218,7 @@
       const response=await fetch(WORKER_URL+"/redeem",{
         method:"POST",
         headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},
-        body:JSON.stringify({code:$("activationCode").value.trim().toUpperCase()})
+        body:JSON.stringify({code:$("activationCode").value.trim().toUpperCase(),deviceId:DEVICE_ID})
       });
       const data=await response.json().catch(()=>({}));
       if(!response.ok) throw new Error(data.error||"No se pudo canjear el código.");

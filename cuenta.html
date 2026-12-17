@@ -78,7 +78,10 @@
     <div class="account-state">
       <div><strong>Nombre:</strong> <span id="accountName"></span></div>
       <div><strong>Correo:</strong> <span id="accountEmail"></span></div>
-      <div><strong>Estado:</strong> <span>Activa</span></div>
+      <div><strong>Estado:</strong> <span id="accountStatus">Activa</span></div>
+      <div><strong>Plan:</strong> <span id="membershipPlan">FREE</span></div>
+      <div><strong>Membresía:</strong> <span id="membershipStatus">Sin activar</span></div>
+      <div><strong>Vencimiento:</strong> <span id="membershipExpiry">—</span></div>
     </div>
     <h2>Activar membresía</h2>
     <p class="muted">Si tienes un código de activación, introdúcelo aquí. Los códigos Premium y VIP se aplican a esta cuenta.</p>
@@ -138,6 +141,20 @@
     if(!response.ok) throw new Error(data.error||"No se pudo guardar el perfil de estudiante.");
     return data;
   }
+
+  async function refreshMembership(user){
+    const token=await user.getIdToken(true);
+    const response=await fetch(WORKER_URL+"/me",{headers:{"Authorization":"Bearer "+token}});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.ok!==true) throw new Error(data.error||"No se pudo consultar la membresía.");
+    $("accountStatus").textContent=data.accountStatus||"ACTIVE";
+    const membership=data.membership||{};
+    $("membershipPlan").textContent=membership.plan||"FREE";
+    $("membershipStatus").textContent=membership.status==="ACTIVE"?"Activa":(membership.plan==="FREE"?"Sin activar":membership.status||"Sin activar");
+    const expiry=membership.expiresAt;
+    $("membershipExpiry").textContent=expiry?new Date(expiry).toLocaleDateString("es-GT"):(membership.plan==="VIP"?"Permanente":"—");
+  }
+
   function showAccount(user){
     $("authLayout").hidden=true;
     $("accountPanel").hidden=false;
@@ -188,6 +205,7 @@
       if(!response.ok) throw new Error(data.error||"No se pudo canjear el código.");
       message("redeemMessage",data.message||"Código aplicado correctamente.",true);
       $("activationCode").value="";
+      await refreshMembership(user);
     }catch(error){message("redeemMessage",error.message||"No se pudo canjear el código.");}
     finally{button.disabled=false;button.textContent="Canjear código";}
   });
@@ -195,8 +213,8 @@
   $("logoutButton").addEventListener("click",()=>signOut(auth));
   onAuthStateChanged(auth,async user=>{
     if(!user){$("authLayout").hidden=false;$("accountPanel").hidden=true;return;}
-    try{await syncProfile(user);showAccount(user);}
-    catch(error){showAccount(user);message("redeemMessage","Tu sesión está activa, pero no se pudo sincronizar tu perfil: "+error.message);}
+    try{await syncProfile(user);showAccount(user);await refreshMembership(user);}
+    catch(error){showAccount(user);message("redeemMessage","Tu sesión está activa, pero no se pudo actualizar la información de tu cuenta: "+error.message);}
   });
 </script>
 </body>

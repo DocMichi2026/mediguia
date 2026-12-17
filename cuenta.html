@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi cuenta | MediGuía</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Arial,Helvetica,sans-serif;background:linear-gradient(180deg,#eef6ff,#fff);color:#1a2b3c;min-height:100vh}
+    header{background:#2f80ed;color:#fff;padding:15px 40px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+    .logo{font-size:24px;font-weight:bold;text-decoration:none;color:#fff}
+    nav{display:flex;gap:18px;flex-wrap:wrap}
+    nav a{color:#fff;text-decoration:none;font-weight:bold}
+    nav a:hover{text-decoration:underline}
+    main{max-width:980px;margin:55px auto;padding:0 20px}
+    .intro{text-align:center;margin-bottom:28px}
+    h1{color:#1d4f91;margin-bottom:10px;font-size:34px}
+    .intro p{font-size:17px;line-height:1.5}
+    .layout{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:22px;align-items:start}
+    .card{background:#fff;padding:26px;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+    h2{color:#1d4f91;font-size:22px;margin-bottom:18px}
+    label{display:block;font-weight:bold;margin:14px 0 7px}
+    input{width:100%;padding:12px 13px;border:1px solid #cbd8e8;border-radius:9px;font-size:16px}
+    input:focus{outline:2px solid #9bc5ff;border-color:#2f80ed}
+    .btn{display:inline-block;width:100%;margin-top:18px;background:#2f80ed;color:white;padding:12px 18px;border:0;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer}
+    .btn:hover{background:#2369c7}
+    .btn.secondary{background:#e8f1ff;color:#1d4f91}
+    .message{margin-top:14px;line-height:1.5;font-size:14px;overflow-wrap:anywhere}
+    .muted{color:#5b6b7b;font-size:14px;line-height:1.5;margin-top:12px}
+    .account-state{background:#f2f7ff;border-radius:12px;padding:16px;margin-bottom:18px;line-height:1.6;overflow-wrap:anywhere}
+    [hidden]{display:none!important}
+    footer{text-align:center;color:#667788;padding:28px 16px}
+    @media(max-width:600px){header{justify-content:center;text-align:center;padding:15px 20px}main{margin:35px auto}h1{font-size:29px}}
+  </style>
+</head>
+<body>
+<header>
+  <a class="logo" href="index.html">MediGuía 🩺</a>
+  <nav><a href="index.html">Inicio</a><a href="quienes-somos.html">Quiénes somos</a></nav>
+</header>
+<main>
+  <div class="intro">
+    <h1>Mi cuenta</h1>
+    <p>Regístrate o inicia sesión para acceder a tu cuenta de MediGuía.</p>
+  </div>
+
+  <section id="authLayout" class="layout">
+    <div class="card">
+      <h2>Crear cuenta</h2>
+      <form id="registerForm">
+        <label for="registerName">Nombre</label>
+        <input id="registerName" type="text" maxlength="120" autocomplete="name" required>
+        <label for="registerEmail">Correo electrónico</label>
+        <input id="registerEmail" type="email" autocomplete="email" required>
+        <label for="registerPassword">Contraseña</label>
+        <input id="registerPassword" type="password" minlength="6" autocomplete="new-password" required>
+        <button class="btn" id="registerButton" type="submit">Crear cuenta</button>
+      </form>
+      <p class="muted">La contraseña debe tener al menos 6 caracteres. Se utilizará para iniciar sesión en MediGuía.</p>
+      <p class="message" id="registerMessage" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="card">
+      <h2>Ya tengo una cuenta</h2>
+      <form id="loginForm">
+        <label for="loginEmail">Correo electrónico</label>
+        <input id="loginEmail" type="email" autocomplete="email" required>
+        <label for="loginPassword">Contraseña</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" required>
+        <button class="btn" id="loginButton" type="submit">Iniciar sesión</button>
+      </form>
+      <p class="message" id="loginMessage" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section id="accountPanel" class="card" hidden>
+    <h2>Tu cuenta está activa</h2>
+    <div class="account-state">
+      <div><strong>Nombre:</strong> <span id="accountName"></span></div>
+      <div><strong>Correo:</strong> <span id="accountEmail"></span></div>
+      <div><strong>Estado:</strong> <span>Activa</span></div>
+    </div>
+    <h2>Activar membresía</h2>
+    <p class="muted">Si tienes un código de activación, introdúcelo aquí. Los códigos Premium y VIP se aplican a esta cuenta.</p>
+    <form id="redeemForm">
+      <label for="activationCode">Código de activación</label>
+      <input id="activationCode" type="text" placeholder="MG-XXXX-XXXX-X" autocomplete="off" required>
+      <button class="btn" id="redeemButton" type="submit">Canjear código</button>
+    </form>
+    <p class="message" id="redeemMessage" role="status" aria-live="polite"></p>
+    <button class="btn secondary" id="logoutButton" type="button">Cerrar sesión</button>
+  </section>
+</main>
+<footer>© 2026 MediGuía - Hecho para apoyar a futuros estudiantes de Medicina</footer>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+  import {
+    getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
+    signInWithEmailAndPassword, signOut, updateProfile
+  } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAxei_EY6eFg4pNZTolPUqT6tofXaUBydo",
+    authDomain: "mediguia-access.firebaseapp.com",
+    projectId: "mediguia-access",
+    storageBucket: "mediguia-access.firebasestorage.app",
+    messagingSenderId: "803461308776",
+    appId: "1:803461308776:web:fcbfb66cbe1a87d50136dd"
+  };
+  const WORKER_URL = "https://mediguia-activation-api.victoryurememanuel.workers.dev";
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+
+  const $ = id => document.getElementById(id);
+  function message(id, text, ok=false){ $(id).textContent=text; $(id).style.color=ok?"#237447":"#b42318"; }
+  function friendlyError(error){
+    const code=error?.code||"";
+    const map={
+      "auth/email-already-in-use":"Este correo ya tiene una cuenta. Prueba iniciar sesión.",
+      "auth/invalid-email":"El correo electrónico no tiene un formato válido.",
+      "auth/weak-password":"La contraseña es demasiado sencilla. Usa al menos 6 caracteres.",
+      "auth/invalid-credential":"El correo o la contraseña no son correctos.",
+      "auth/user-disabled":"Esta cuenta está deshabilitada.",
+      "auth/too-many-requests":"Hubo demasiados intentos. Espera un momento y vuelve a intentarlo.",
+      "auth/network-request-failed":"No se pudo conectar. Revisa tu conexión a internet."
+    };
+    return map[code]||error?.message||"Ocurrió un error. Inténtalo nuevamente.";
+  }
+  async function syncProfile(user, displayName){
+    const token=await user.getIdToken();
+    const response=await fetch(WORKER_URL+"/users/register",{
+      method:"POST",
+      headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+      body:JSON.stringify({displayName:displayName||user.displayName||user.email?.split("@")[0]||"Estudiante"})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(data.error||"No se pudo guardar el perfil de estudiante.");
+    return data;
+  }
+  function showAccount(user){
+    $("authLayout").hidden=true;
+    $("accountPanel").hidden=false;
+    $("accountName").textContent=user.displayName||"Estudiante";
+    $("accountEmail").textContent=user.email||"";
+  }
+
+  $("registerForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=$("registerButton"); button.disabled=true; button.textContent="Creando cuenta...";
+    message("registerMessage","Estamos creando tu cuenta...");
+    try{
+      const name=$("registerName").value.trim().replace(/\s+/g," ");
+      if(name.length<2) throw new Error("Escribe tu nombre completo.");
+      const credential=await createUserWithEmailAndPassword(auth,$("registerEmail").value.trim(),$("registerPassword").value);
+      await updateProfile(credential.user,{displayName:name});
+      await syncProfile(credential.user,name);
+      showAccount(credential.user);
+    }catch(error){message("registerMessage",friendlyError(error));}
+    finally{button.disabled=false;button.textContent="Crear cuenta";}
+  });
+
+  $("loginForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=$("loginButton"); button.disabled=true; button.textContent="Iniciando sesión...";
+    message("loginMessage","Verificando tus datos...");
+    try{
+      const credential=await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value);
+      await syncProfile(credential.user);
+      showAccount(credential.user);
+    }catch(error){message("loginMessage",friendlyError(error));}
+    finally{button.disabled=false;button.textContent="Iniciar sesión";}
+  });
+
+  $("redeemForm").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const user=auth.currentUser;
+    if(!user){message("redeemMessage","Inicia sesión para continuar.");return;}
+    const button=$("redeemButton"); button.disabled=true; button.textContent="Validando código...";
+    try{
+      const token=await user.getIdToken();
+      const response=await fetch(WORKER_URL+"/redeem",{
+        method:"POST",
+        headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+        body:JSON.stringify({code:$("activationCode").value.trim().toUpperCase()})
+      });
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(data.error||"No se pudo canjear el código.");
+      message("redeemMessage",data.message||"Código aplicado correctamente.",true);
+      $("activationCode").value="";
+    }catch(error){message("redeemMessage",error.message||"No se pudo canjear el código.");}
+    finally{button.disabled=false;button.textContent="Canjear código";}
+  });
+
+  $("logoutButton").addEventListener("click",()=>signOut(auth));
+  onAuthStateChanged(auth,async user=>{
+    if(!user){$("authLayout").hidden=false;$("accountPanel").hidden=true;return;}
+    try{await syncProfile(user);showAccount(user);}
+    catch(error){showAccount(user);message("redeemMessage","Tu sesión está activa, pero no se pudo sincronizar tu perfil: "+error.message);}
+  });
+</script>
+</body>
+</html>

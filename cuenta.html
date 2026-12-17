@@ -285,6 +285,8 @@
           <p>Migra los exámenes al bucket privado y crea la copia espejo de respaldo. Los originales de GitHub no se eliminan.</p>
           <span class="status">Solo OWNER y CO-OWNER</span>
           <button type="button" id="runExamMigration">Migrar exámenes a R2</button>
+          <button type="button" id="syncNumericaPage">Reparar página principal de Numérica</button>
+          <div id="syncNumericaMessage" class="module-message" role="status" aria-live="polite" hidden></div>
           <div id="examMigrationMessage" class="module-message" role="status" aria-live="polite" hidden></div>
         </article>
         <article class="dash-card">
@@ -958,6 +960,25 @@
     }
     document.getElementById("refreshAudit").addEventListener("click", loadAuditLogs);
 
+
+    const syncNumericaButton = document.getElementById("syncNumericaPage");
+    const syncNumericaMessage = document.getElementById("syncNumericaMessage");
+    syncNumericaButton.addEventListener("click", async () => {
+      if (!confirm("Se sincronizará únicamente numerica.html desde el repositorio principal de MediGuía hacia producción y respaldo en R2. No se modificarán exámenes ni otros repositorios. ¿Continuar?")) return;
+      syncNumericaButton.disabled = true;
+      syncNumericaMessage.hidden = false;
+      syncNumericaMessage.className = "module-message";
+      syncNumericaMessage.textContent = "Sincronizando la página principal de Numérica…";
+      try {
+        const result = await adminApi("/admin/sync-numerica-page", { method: "POST" });
+        syncNumericaMessage.textContent = result.message || "Página de Numérica sincronizada correctamente.";
+      } catch (error) {
+        syncNumericaMessage.textContent = error.message || "No se pudo sincronizar numerica.html.";
+        syncNumericaMessage.className = "module-message error";
+      } finally {
+        syncNumericaButton.disabled = false;
+      }
+    });
 
     const examMigrationButton = document.getElementById("runExamMigration");
     const examMigrationMessage = document.getElementById("examMigrationMessage");

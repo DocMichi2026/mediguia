@@ -451,24 +451,27 @@
 
     const examMigrationButton = document.getElementById("runExamMigration");
     const examMigrationMessage = document.getElementById("examMigrationMessage");
+    examMigrationButton.textContent = "Revisar y sincronizar R2";
     examMigrationButton.addEventListener("click", async () => {
-      if (!confirm("Se copiarán los 126 archivos del repositorio a R2, tanto en /examenes como en /respaldo/examenes. No se eliminará ningún original. ¿Continuar?")) return;
+      if (!confirm("Se revisarán los 126 archivos comparando su contenido con producción y respaldo en R2. Los que estén idénticos se saltarán; solo se copiarán los nuevos o modificados. No se eliminará ningún original de GitHub. ¿Continuar?")) return;
       examMigrationButton.disabled = true;
       examMigrationMessage.hidden = false;
-      examMigrationMessage.textContent = "Iniciando migración…";
+      examMigrationMessage.textContent = "Iniciando revisión de archivos…";
       try {
-        let offset = 0, totalCopied = 0, total = 126;
+        let offset = 0, totalCopied = 0, totalSkipped = 0, total = 126, totalChecked = 0;
         while (offset !== null) {
           const result = await adminApi("/admin/migrate-exams?offset=" + offset, { method: "POST" });
           totalCopied += result.copied || 0;
+          totalSkipped += result.skipped || 0;
+          totalChecked += result.checked || 0;
           total = result.total || total;
-          examMigrationMessage.textContent = "Copiados " + totalCopied + " de " + total + " archivos. " + (result.nextOffset === null ? "Verificando finalización…" : "Continuando…");
+          examMigrationMessage.textContent = "Revisados " + totalChecked + " de " + total + ". Actualizados: " + totalCopied + ". Sin cambios: " + totalSkipped + ". " + (result.nextOffset === null ? "Finalizando…" : "Continuando…");
           offset = result.nextOffset;
         }
-        examMigrationMessage.textContent = "Migración terminada: " + totalCopied + " archivos en producción y " + totalCopied + " en el respaldo privado de R2.";
+        examMigrationMessage.textContent = "Sincronización terminada: " + totalCopied + " archivos copiados en producción y respaldo; " + totalSkipped + " archivos idénticos omitidos. Total revisado: " + total + ".";
         examMigrationMessage.className = "module-message";
       } catch (error) {
-        examMigrationMessage.textContent = "La migración se detuvo: " + (error.message || "Error desconocido") + ". Puedes volver a iniciarla; los lotes ya copiados se conservarán.";
+        examMigrationMessage.textContent = "La revisión se detuvo: " + (error.message || "Error desconocido") + ". Puedes volver a iniciarla; los lotes ya sincronizados se conservarán.";
         examMigrationMessage.className = "module-message error";
       } finally {
         examMigrationButton.disabled = false;

@@ -573,6 +573,32 @@ async function setStudentFree(request, env, actor) {
   return json({ ok: true, uid, plan: "FREE", status: "INACTIVE", expiresAt: null, message: "La membresía se cambió a FREE." });
 }
 
+async function listAuditLogs(env) {
+  const query = {
+    structuredQuery: {
+      from: [{ collectionId: "auditLogs" }],
+      orderBy: [{ field: { fieldPath: "createdAt" }, direction: "DESCENDING" }],
+      limit: 100
+    }
+  };
+  const rows = await fsRequest(
+    env,
+    `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents:runQuery`,
+    { method: "POST", body: JSON.stringify(query) }
+  );
+  const logs = (rows || []).filter(row => row.document).map(row => {
+    const data = fromFsFields(row.document.fields || {});
+    return {
+      id: row.document.name.split("/").pop(),
+      actorUid: String(data.actorUid || ""),
+      actorEmail: String(data.actorEmail || ""),
+      action: String(data.action || ""),
+      details: data.details || {},
+      createdAt: data.createdAt || null
+    };
+  });
+  return json({ ok: true, logs, count: logs.length, limited: logs.length === 100 });
+}
 async function listCodes(env) {
   const query = { structuredQuery: { from: [{ collectionId: "activationCodes" }], orderBy: [{ field: { fieldPath: "createdAt" }, direction: "DESCENDING" }], limit: 100 } };
   const rows = await fsRequest(env, `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents:runQuery`, { method: "POST", body: JSON.stringify(query) });
@@ -994,7 +1020,8 @@ export default {
       }
       else if (url.pathname === "/users/register" && request.method === "POST") response = await registerStudent(request, env, await authenticate(request, env, false));
       else if (url.pathname === "/me" && request.method === "GET") response = await getMyAccount(env, await authenticate(request, env, false), request.headers.get("x-mediguia-device"));
-      else if (url.pathname === "/admin/codes" && request.method === "POST") response = await createCode(request, env, await authenticate(request, env, true));
+      else if (url.pathname === "/admin/audit" && request.method === "GET") { await authenticate(request, env, true); response = await listAuditLogs(env); }
+    else if (url.pathname === "/admin/codes" && request.method === "POST") response = await createCode(request, env, await authenticate(request, env, true));
       else if (url.pathname === "/admin/codes" && request.method === "GET") { await authenticate(request, env, true); response = await listCodes(env); }
       else if (url.pathname === "/admin/codes/revoke" && request.method === "POST") response = await revokeCode(request, env, await authenticate(request, env, true));
       else if (url.pathname === "/redeem" && request.method === "POST") response = await redeemCode(request, env, await authenticate(request, env, false));

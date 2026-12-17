@@ -77,18 +77,39 @@
   function setBusy(button,value,label){button.disabled=value;if(label)button.textContent=label;}
   async function acceptInvitation(user){
     if(busy)return;
-    busy=true;message("Validando invitación y asignando permisos…");
+    busy=true;
+    let stage="consultar el estado de verificación en Firebase";
+    message("Comprobando la verificación de tu correo…");
     try{
       await user.reload();
-      if(!user.emailVerified){panel("verifyPanel");message("Aún no aparece verificado tu correo. Confirma el mensaje y vuelve a intentarlo.",true);return;}
-      const idToken=await user.getIdToken(true);
-      const response=await fetch(WORKER_URL+"/coowners/accept",{method:"POST",headers:{"Authorization":"Bearer "+idToken,"Content-Type":"application/json"},body:JSON.stringify({token,displayName:user.displayName||""})});
+      const currentUser=auth.currentUser||user;
+      if(!currentUser.emailVerified){
+        panel("verifyPanel");
+        message("Firebase todavía indica que el correo no está verificado. Confirma el enlace del correo y vuelve a intentarlo.",true);
+        return;
+      }
+      stage="obtener un token actualizado de Firebase";
+      message("Correo verificado. Actualizando la sesión…");
+      const idToken=await currentUser.getIdToken(true);
+      stage="enviar la aceptación de invitación al servidor";
+      message("Sesión actualizada. Asignando permisos…");
+      const response=await fetch(WORKER_URL+"/coowners/accept",{
+        method:"POST",
+        headers:{"Authorization":"Bearer "+idToken,"Content-Type":"application/json"},
+        body:JSON.stringify({token,displayName:currentUser.displayName||""})
+      });
       const result=await response.json().catch(()=>({}));
-      if(!response.ok||result.ok!==true)throw new Error(result.error||"No se pudo aceptar la invitación.");
-      panel("donePanel");message("Permisos asignados correctamente.");
-      await user.getIdToken(true);
-    }catch(error){message(error.message||"No se pudo aceptar la invitación.",true);}
-    finally{busy=false;}
+      if(!response.ok||result.ok!==true)throw new Error(result.error||"El servidor no pudo aceptar la invitación.");
+      panel("donePanel");
+      message("Permisos asignados correctamente.");
+      await currentUser.getIdToken(true);
+    }catch(error){
+      const code=error?.code? " ["+error.code+"]":"";
+      console.error("MediGuía CO-OWNER:",stage,error);
+      message("No se pudo "+stage+"."+code+" "+(error?.message||"Error inesperado."),true);
+    }finally{
+      busy=false;
+    }
   }
   $("registerForm").addEventListener("submit",async e=>{
     e.preventDefault();const button=$("registerButton");setBusy(button,true,"Creando cuenta…");

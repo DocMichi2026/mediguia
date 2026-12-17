@@ -289,8 +289,9 @@
         </article>
         <article class="dash-card">
           <h3>Auditoría</h3>
-          <p>Consultar las acciones realizadas por OWNER y CO-OWNER.</p>
-          <span class="status">Módulo pendiente de conexión</span>
+          <p>Consultar las acciones administrativas registradas en Firestore.</p>
+          <span class="status">Conectado · últimos 100 registros</span>
+          <button type="button" class="open-module" data-module="audit">Ver auditoría</button>
         </article>
       </div>
       <section class="module-view admin-module" id="studentsModule">
@@ -394,6 +395,24 @@
           <p class="muted">Solo OWNER puede cambiar esta opción. Cuando esté desactivada, el número secundario no se envía al sitio público.</p>
           <button type="button" id="saveWhatsAppSettings">Guardar configuración</button>
           <div id="whatsAppSettingsMessage" class="module-message" role="status" aria-live="polite" hidden></div>
+        </div>
+      </section>
+      <section class="module-view" id="auditModule">
+        <div class="module-head">
+          <div><h3>Auditoría administrativa</h3><p class="muted" style="margin:6px 0 0">Registro de acciones de OWNER y CO-OWNER guardadas en Firestore.</p></div>
+          <button type="button" class="secondary" id="backFromAudit">Volver al panel</button>
+        </div>
+        <div class="module-toolbar">
+          <strong id="auditCount">Últimos registros</strong>
+          <button type="button" class="secondary" id="refreshAudit">Actualizar</button>
+        </div>
+        <div id="auditMessage" class="module-message" role="status" aria-live="polite">Consultando auditoría…</div>
+        <div id="auditEmpty" class="empty-state" hidden>Aún no hay acciones registradas.</div>
+        <div class="table-wrap" id="auditTableWrap" hidden>
+          <table class="students-table" style="min-width:760px">
+            <thead><tr><th>Fecha</th><th>Administrador</th><th>Acción</th><th>Detalles</th></tr></thead>
+            <tbody id="auditTableBody"></tbody>
+          </table>
         </div>
       </section>
       <div class="dash-note admin-note">
@@ -653,6 +672,7 @@
     const dashboardNote = document.querySelector(".dash-note");
     const studentsModule = document.getElementById("studentsModule");
     const coOwnersModule = document.getElementById("coOwnersModule");
+    const auditModule = document.getElementById("auditModule");
     const studentsMessage = document.getElementById("studentsMessage");
     const studentsTableWrap = document.getElementById("studentsTableWrap");
     const studentsTableBody = document.getElementById("studentsTableBody");
@@ -662,6 +682,7 @@
 
     function showDashboard() {
       studentsModule.style.display = "none";
+      auditModule.style.display = "none";
       document.getElementById("codesModule").style.display = "none";
       coOwnersModule.style.display = "none";
       document.getElementById("whatsAppModule").style.display = "none";
@@ -687,6 +708,17 @@
       document.getElementById("whatsAppModule").style.display = "none";
       studentsModule.style.display = "block";
       loadStudents();
+    }
+
+    function showAuditModule() {
+      dashboardGrid.style.display = "none";
+      dashboardNote.style.display = "none";
+      studentsModule.style.display = "none";
+      document.getElementById("codesModule").style.display = "none";
+      coOwnersModule.style.display = "none";
+      document.getElementById("whatsAppModule").style.display = "none";
+      auditModule.style.display = "block";
+      loadAuditLogs();
     }
 
     function showWhatsAppModule() {
@@ -881,6 +913,50 @@
       return result;
     }
 
+    const auditMessage = document.getElementById("auditMessage");
+    async function loadAuditLogs() {
+      auditMessage.hidden = false;
+      auditMessage.className = "module-message";
+      auditMessage.textContent = "Consultando registros administrativos…";
+      document.getElementById("auditTableWrap").hidden = true;
+      document.getElementById("auditEmpty").hidden = true;
+      try {
+        const result = await adminApi("/admin/audit");
+        const logs = Array.isArray(result.logs) ? result.logs : [];
+        const body = document.getElementById("auditTableBody");
+        body.replaceChildren();
+        document.getElementById("auditCount").textContent = logs.length + " registros";
+        for (const log of logs) {
+          const row = document.createElement("tr");
+          const values = [
+            log.createdAt ? new Date(log.createdAt).toLocaleString("es-GT") : "—",
+            log.actorEmail || log.actorUid || "—",
+            log.action || "—",
+            JSON.stringify(log.details || {})
+          ];
+          for (const value of values) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+          }
+          body.appendChild(row);
+        }
+        document.getElementById("auditTableWrap").hidden = logs.length === 0;
+        document.getElementById("auditEmpty").hidden = logs.length !== 0;
+        auditMessage.hidden = logs.length !== 0;
+        if (result.limited) {
+          auditMessage.hidden = false;
+          auditMessage.textContent = "Se muestran los 100 registros más recientes.";
+        }
+      } catch (error) {
+        auditMessage.hidden = false;
+        auditMessage.className = "module-message error";
+        auditMessage.textContent = error.message || "No se pudo consultar la auditoría.";
+      }
+    }
+    document.getElementById("refreshAudit").addEventListener("click", loadAuditLogs);
+    document.getElementById("backFromAudit").addEventListener("click", showDashboard);
+
 
     const examMigrationButton = document.getElementById("runExamMigration");
     const examMigrationMessage = document.getElementById("examMigrationMessage");
@@ -1015,6 +1091,7 @@
     document.getElementById("backFromCodes").addEventListener("click", showDashboard);
     document.getElementById("backFromCoOwners").addEventListener("click", showDashboard);
     document.getElementById("backFromWhatsApp").addEventListener("click", showDashboard);
+    document.getElementById("backFromAudit").addEventListener("click", showDashboard);
 
     const whatsAppSecondaryEnabled = document.getElementById("whatsAppSecondaryEnabled");
     const whatsAppSettingsMessage = document.getElementById("whatsAppSettingsMessage");
@@ -1185,6 +1262,7 @@
         if (button.dataset.module === "codes") showCodesModule();
         if (button.dataset.module === "coowners") showCoOwnersModule();
         if (button.dataset.module === "whatsapp") showWhatsAppModule();
+        if (button.dataset.module === "audit") showAuditModule();
       });
     });
     document.getElementById("backToDashboard").addEventListener("click", showDashboard);

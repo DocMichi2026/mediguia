@@ -551,6 +551,7 @@
         $("membershipStatus").textContent="Cuenta administrativa";
         $("accountDeviceStatus").textContent="Acceso verificado";
         showAdminDashboard(user,role);
+        if(location.hash==="#administracion") adminOpenButton.click();
         await loadWhatsAppContactOptions(user).catch(()=>{});
         return;
       }
@@ -1010,7 +1011,7 @@
         document.getElementById("coOwnersTableWrap").hidden = coOwners.length === 0;
         for (const person of coOwners) {
           const row = document.createElement("tr");
-          addCoOwnerCell(row, person.name);
+          addCoOwnerCell(row, "👑 " + (person.name || "Co-propietario"));
           addCoOwnerCell(row, person.email);
           addCoOwnerCell(row, formatDate(person.grantedAt));
           const action = document.createElement("td");

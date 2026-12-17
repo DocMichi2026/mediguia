@@ -80,6 +80,7 @@
       <div><strong>Correo:</strong> <span id="accountEmail"></span></div>
       <div><strong>Estado:</strong> <span id="accountStatus">Activa</span></div>
       <div><strong>Plan:</strong> <span id="membershipPlan">FREE</span></div>
+      <div><strong>Acceso actual:</strong> <span id="effectivePlan">FREE</span></div>
       <div><strong>Membresía:</strong> <span id="membershipStatus">Sin activar</span></div>
       <div><strong>Vencimiento:</strong> <span id="membershipExpiry">—</span></div>
       <div><strong>Dispositivo:</strong> <span id="accountDeviceStatus">Verificando…</span></div>
@@ -168,8 +169,11 @@
     if(!response.ok||data.ok!==true) throw new Error(data.error||"No se pudo consultar la membresía.");
     $("accountStatus").textContent=data.accountStatus||"ACTIVE";
     const membership=data.membership||{};
-    $("membershipPlan").textContent=membership.plan||"FREE";
-    $("membershipStatus").textContent=membership.status==="ACTIVE"?"Activa":(membership.plan==="FREE"?"Sin activar":membership.status||"Sin activar");
+    $("membershipPlan").textContent=data.membershipPlan||membership.plan||"FREE";
+    $("effectivePlan").textContent=data.effectivePlan||"FREE";
+    $("accountDeviceStatus").textContent=data.deviceStatus==="PENDING"?"Cambio pendiente de autorización":(data.deviceStatus==="AUTHORIZED"?"Autorizado en este dispositivo":"No autorizado");
+    $("redeemButton").disabled=data.deviceStatus!=="AUTHORIZED";
+    $("membershipStatus").textContent=membership.status==="ACTIVE"?"Activa":(membership.status==="EXPIRED"?"Vencida":(membership.plan==="FREE"?"Sin activar":membership.status||"Sin activar"));
     const expiry=membership.expiresAt;
     $("membershipExpiry").textContent=expiry?new Date(expiry).toLocaleDateString("es-GT"):(membership.plan==="VIP"?"Permanente":"—");
   }
@@ -239,6 +243,7 @@
         $("accountDeviceStatus").textContent="Cambio pendiente de autorización";
         $("redeemButton").disabled=true;
         message("redeemMessage",error.message);
+        await refreshMembership(user).catch(refreshError => message("redeemMessage",error.message+" "+refreshError.message));
       } else {
         message("redeemMessage","Tu sesión está activa, pero no se pudo actualizar la información de tu cuenta: "+error.message);
       }

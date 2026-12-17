@@ -82,7 +82,7 @@
       await user.reload();
       if(!user.emailVerified){panel("verifyPanel");message("Aún no aparece verificado tu correo. Confirma el mensaje y vuelve a intentarlo.",true);return;}
       const idToken=await user.getIdToken(true);
-      const response=await fetch(WORKER_URL+"/coowners/accept",{method:"POST",headers:{"Authorization":"Bearer "+idToken,"Content-Type":"application/json"},body:JSON.stringify({token})});
+      const response=await fetch(WORKER_URL+"/coowners/accept",{method:"POST",headers:{"Authorization":"Bearer "+idToken,"Content-Type":"application/json"},body:JSON.stringify({token,displayName:user.displayName||""})});
       const result=await response.json().catch(()=>({}));
       if(!response.ok||result.ok!==true)throw new Error(result.error||"No se pudo aceptar la invitación.");
       panel("donePanel");message("Permisos asignados correctamente.");

@@ -82,6 +82,7 @@
       <div><strong>Plan:</strong> <span id="membershipPlan">FREE</span></div>
       <div><strong>Membresía:</strong> <span id="membershipStatus">Sin activar</span></div>
       <div><strong>Vencimiento:</strong> <span id="membershipExpiry">—</span></div>
+      <div><strong>Dispositivo:</strong> <span id="accountDeviceStatus">Verificando…</span></div>
     </div>
     <h2>Activar membresía</h2>
     <p class="muted">Si tienes un código de activación, introdúcelo aquí. Los códigos Premium y VIP se aplican a esta cuenta.</p>
@@ -112,6 +113,16 @@
     appId: "1:803461308776:web:fcbfb66cbe1a87d50136dd"
   };
   const WORKER_URL = "https://mediguia-activation-api.victoryurememanuel.workers.dev";
+  const DEVICE_STORAGE_KEY = "mediguia_device_id_v1";
+  function getDeviceId(){
+    let id = localStorage.getItem(DEVICE_STORAGE_KEY);
+    if(!id){
+      id = crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem(DEVICE_STORAGE_KEY, id);
+    }
+    return id;
+  }
+  const DEVICE_ID = getDeviceId();
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
 
@@ -135,10 +146,18 @@
     const response=await fetch(WORKER_URL+"/users/register",{
       method:"POST",
       headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},
-      body:JSON.stringify({displayName:displayName||user.displayName||user.email?.split("@")[0]||"Estudiante"})
+      body:JSON.stringify({displayName:displayName||user.displayName||user.email?.split("@")[0]||"Estudiante",deviceId:DEVICE_ID})
     });
     const data=await response.json().catch(()=>({}));
-    if(!response.ok) throw new Error(data.error||"No se pudo guardar el perfil de estudiante.");
+    if(!response.ok){
+      if(response.status===403){
+        $("accountDeviceStatus").textContent="Cambio pendiente de autorización";
+        $("redeemButton").disabled=true;
+      }
+      throw new Error(data.error||"No se pudo guardar el perfil de estudiante.");
+    }
+    $("accountDeviceStatus").textContent=data.deviceStatus==="AUTHORIZED"?"Autorizado en este dispositivo":"Verificado";
+    $("redeemButton").disabled=false;
     return data;
   }
 
@@ -214,7 +233,16 @@
   onAuthStateChanged(auth,async user=>{
     if(!user){$("authLayout").hidden=false;$("accountPanel").hidden=true;return;}
     try{await syncProfile(user);showAccount(user);await refreshMembership(user);}
-    catch(error){showAccount(user);message("redeemMessage","Tu sesión está activa, pero no se pudo actualizar la información de tu cuenta: "+error.message);}
+    catch(error){
+      showAccount(user);
+      if(String(error.message||"").toLowerCase().includes("pendiente de autorización")){
+        $("accountDeviceStatus").textContent="Cambio pendiente de autorización";
+        $("redeemButton").disabled=true;
+        message("redeemMessage",error.message);
+      } else {
+        message("redeemMessage","Tu sesión está activa, pero no se pudo actualizar la información de tu cuenta: "+error.message);
+      }
+    }
   });
 </script>
 </body>

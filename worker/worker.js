@@ -850,6 +850,25 @@ async function sha256Hex(bytes) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
 }
+async function syncNumericaLandingPage(env) {
+  if(!env.EXAMS_BUCKET) throw httpError("El bucket R2 no está vinculado al Worker.",503);
+  const path = "numerica.html";
+  const sourceUrl = "https://raw.githubusercontent.com/DocMichi2026/mediguia/main/numerica.html";
+  const raw = await fetch(sourceUrl, {headers:{"cache-control":"no-cache"}});
+  if(!raw.ok) throw httpError("No se pudo obtener numerica.html del repositorio principal.",502);
+  const bytes = await raw.arrayBuffer();
+  if(!bytes.byteLength) throw httpError("El archivo numerica.html está vacío.",502);
+  const sourceHash = await sha256Hex(bytes);
+  const production = await env.EXAMS_BUCKET.get("examenes/"+path);
+  const productionHash = production ? await sha256Hex(await production.arrayBuffer()) : null;
+  const metadata = {httpMetadata:{contentType:"text/html; charset=utf-8",cacheControl:"private, no-store"},customMetadata:{source:"DocMichi2026/mediguia",sourcePath:path,sha256:sourceHash}};
+  if(productionHash !== sourceHash) {
+    await env.EXAMS_BUCKET.put("examenes/"+path,bytes,metadata);
+  }
+  await env.EXAMS_BUCKET.put("respaldo/examenes/"+path,bytes,{...metadata,customMetadata:{...metadata.customMetadata,backup:"true"}});
+  return json({ok:true,path,updated:productionHash !== sourceHash,sha256:sourceHash,message:"La página principal de Numérica está sincronizada en R2."});
+}
+
 async function migrateExamsBatch(request, env) {
   if(!env.EXAMS_BUCKET) throw httpError("El bucket R2 no está vinculado al Worker.",503);
   const url=new URL(request.url);
@@ -1003,6 +1022,7 @@ export default {
         }
       }
       else if (url.pathname === "/admin/migrate-exams" && request.method === "POST") { await authenticate(request, env, true); response = await migrateExamsBatch(request, env); }
+      else if (url.pathname === "/admin/sync-numerica-page" && request.method === "POST") { await authenticate(request, env, true); response = await syncNumericaLandingPage(env); }
       else if (url.pathname === "/guest/session" && request.method === "POST") response = await createGuestSession(request, env);
       else if (url.pathname === "/guest/content-ticket" && request.method === "POST") response = await createGuestContentTicket(request, env);
       else if (url.pathname === "/content-ticket" && request.method === "POST") response = await createContentTicket(request, env, await authenticate(request, env, false));

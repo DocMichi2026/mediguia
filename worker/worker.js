@@ -469,6 +469,7 @@ async function getMyAccount(env, student, deviceId) {
 
   return json({
     ok: true,
+    adminRole: adminAccount ? student.role : "",
     accountStatus: String(userData.accountStatus || "ACTIVE"),
     deviceStatus,
     membership: {

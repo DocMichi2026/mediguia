@@ -464,7 +464,7 @@
       return id;
     }
     const GUEST_TOKEN_KEY = "mediguia_guest_token_v1";
-    const ENTRY_KEY = "mediguia_entry_choice_v1";
+    const ENTRY_KEY = "mediguia_entry_choice_v2";
     const welcomeGate = document.getElementById("welcomeGate");
     const welcomeError = document.getElementById("welcomeError");
     onAuthStateChanged(auth,user=>{if(user){sessionStorage.setItem(ENTRY_KEY,"done");welcomeGate.hidden=true;}});

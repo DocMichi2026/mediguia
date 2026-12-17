@@ -163,7 +163,7 @@
         <div id="studentsEmpty" class="empty-state" hidden>No hay cuentas registradas todavía.</div>
         <div class="table-wrap" id="studentsTableWrap" hidden>
           <table class="students-table">
-            <thead><tr><th>Nombre</th><th>Correo</th><th>Estado de cuenta</th><th>Plan</th><th>Estado de membresía</th><th>Vencimiento</th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Correo</th><th>Estado de cuenta</th><th>Plan</th><th>Estado de membresía</th><th>Vencimiento</th><th>Acción</th></tr></thead>
             <tbody id="studentsTableBody"></tbody>
           </table>
         </div>
@@ -297,10 +297,43 @@
           td.textContent = value;
           tr.appendChild(td);
         }
+        const actionCell = document.createElement("td");
+        if (row.plan && row.plan !== "FREE") {
+          const resetButton = document.createElement("button");
+          resetButton.type = "button";
+          resetButton.className = "secondary";
+          resetButton.textContent = "Pasar a FREE";
+          resetButton.addEventListener("click", () => resetStudentMembership(row));
+          actionCell.appendChild(resetButton);
+        } else {
+          actionCell.textContent = "—";
+        }
+        tr.appendChild(actionCell);
         studentsTableBody.appendChild(tr);
       }
       if (studentRows.length && !filtered.length) setStudentsMessage("No hay resultados para esa búsqueda.");
       else if (studentRows.length) studentsMessage.hidden = true;
+    }
+
+    async function resetStudentMembership(row) {
+      const email = row.email || row.uid;
+      if (!confirm("¿Cambiar la membresía de " + email + " a FREE? La cuenta de acceso no se eliminará.")) return;
+      try {
+        const user = auth.currentUser;
+        if (!user) throw new Error("La sesión expiró. Inicia sesión nuevamente.");
+        const idToken = await user.getIdToken(true);
+        const response = await fetch("https://mediguia-activation-api.victoryurememanuel.workers.dev/admin/memberships/set-free", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + idToken, "Content-Type": "application/json" },
+          body: JSON.stringify({ uid: row.uid })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.ok !== true) throw new Error(result.error || "No se pudo cambiar la membresía.");
+        setStudentsMessage("La membresía de " + email + " ahora es FREE. La cuenta de acceso sigue activa.");
+        await loadStudents();
+      } catch (error) {
+        setStudentsMessage(error.message || "No se pudo cambiar la membresía.", true);
+      }
     }
 
     async function loadStudents() {

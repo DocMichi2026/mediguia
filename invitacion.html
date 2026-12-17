@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Invitación CO-OWNER · MediGuía</title>
+  <style>
+    :root{color-scheme:light;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#f3f7fc;color:#203047}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px}
+    main{width:min(100%,480px)}.brand{text-align:center;margin-bottom:22px}.brand h1{margin:0;color:#245b91;font-size:28px}.brand p{margin:7px 0;color:#718096}
+    .card{background:#fff;border:1px solid #dce6f1;border-radius:18px;padding:25px;box-shadow:0 12px 35px #27496b12}
+    h2{font-size:21px;margin:0 0 8px}p{line-height:1.55}.muted{color:#66768a;font-size:14px}
+    label{display:block;font-size:14px;font-weight:650;margin:15px 0 7px}
+    input{width:100%;padding:13px;border:1px solid #cbd8e6;border-radius:10px;font-size:16px}
+    button{width:100%;border:0;border-radius:10px;background:#28649c;color:#fff;padding:13px 16px;font-size:15px;font-weight:700;cursor:pointer;margin-top:16px}
+    button.secondary{background:#eaf1f8;color:#234a70}button:disabled{opacity:.6;cursor:wait}
+    .message{font-size:14px;min-height:22px;margin:14px 0 0;overflow-wrap:anywhere}.error{color:#b42318}.success{color:#18794e}
+    .hidden{display:none!important}.role{display:inline-block;background:#eaf3fc;color:#245b91;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:750;margin:8px 0 12px}
+  </style>
+</head>
+<body>
+<main>
+  <header class="brand"><h1>MediGuía 🩺</h1><p>Invitación de administración</p></header>
+  <section class="card">
+    <div id="invalidPanel" class="hidden"><h2>Enlace no válido</h2><p class="muted">El enlace está incompleto o no corresponde a una invitación.</p></div>
+    <div id="authPanel" class="hidden">
+      <h2>Te han invitado a MediGuía</h2><span class="role">CO-OWNER</span>
+      <p class="muted">La invitación permite administrar MediGuía. Es de un solo uso y vence 24 horas después de su creación. Continúa con tu propia cuenta.</p>
+      <form id="registerForm">
+        <label for="name">Nombre</label><input id="name" maxlength="120" autocomplete="name" required>
+        <label for="registerEmail">Correo electrónico</label><input id="registerEmail" type="email" autocomplete="email" required>
+        <label for="registerPassword">Contraseña</label><input id="registerPassword" type="password" minlength="6" autocomplete="new-password" required>
+        <button id="registerButton" type="submit">Crear cuenta y continuar</button>
+      </form>
+      <div style="border-top:1px solid #e5edf5;margin:22px 0"></div>
+      <form id="loginForm">
+        <label for="loginEmail">¿Ya tienes cuenta? Correo electrónico</label><input id="loginEmail" type="email" autocomplete="username" required>
+        <label for="loginPassword">Contraseña</label><input id="loginPassword" type="password" autocomplete="current-password" required>
+        <button class="secondary" id="loginButton" type="submit">Iniciar sesión</button>
+      </form>
+    </div>
+    <div id="verifyPanel" class="hidden">
+      <h2>Verifica tu correo</h2><span class="role">CO-OWNER</span>
+      <p class="muted" id="verifyDescription">Te enviamos un correo de verificación. Abre el mensaje y confirma tu dirección; después vuelve aquí.</p>
+      <button id="checkVerifiedButton" type="button">Ya verifiqué mi correo</button>
+      <button id="resendButton" type="button" class="secondary">Reenviar verificación</button>
+      <button id="logoutButton" type="button" class="secondary">Usar otra cuenta</button>
+    </div>
+    <div id="donePanel" class="hidden">
+      <h2>¡Invitación aceptada!</h2><span class="role">CO-OWNER</span>
+      <p class="muted">Tu cuenta ya recibió el rol administrativo. Abriendo el panel…</p>
+      <button id="openAdminButton" type="button">Abrir panel de administración</button>
+    </div>
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+  </section>
+</main>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+  import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, sendEmailVerification, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+  const firebaseConfig = {
+    apiKey: "AIzaSyAxei_EY6eFg4pNZTolPUqT6tofXaUBydo",
+    authDomain: "mediguia-access.firebaseapp.com",
+    projectId: "mediguia-access",
+    storageBucket: "mediguia-access.firebasestorage.app",
+    messagingSenderId: "803461308776",
+    appId: "1:803461308776:web:fcbfb66cbe1a87d50136dd"
+  };
+  const WORKER_URL = "https://mediguia-activation-api.victoryurememanuel.workers.dev";
+  const token = new URLSearchParams(location.search).get("token") || "";
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const $ = id => document.getElementById(id);
+  let busy = false;
+  function panel(id){["invalidPanel","authPanel","verifyPanel","donePanel"].forEach(x=>$(x).classList.toggle("hidden",x!==id));}
+  function message(text,error=false){$("message").textContent=text||"";$("message").className="message"+(error?" error":"");}
+  function setBusy(button,value,label){button.disabled=value;if(label)button.textContent=label;}
+  async function acceptInvitation(user){
+    if(busy)return;
+    busy=true;message("Validando invitación y asignando permisos…");
+    try{
+      await user.reload();
+      if(!user.emailVerified){panel("verifyPanel");message("Aún no aparece verificado tu correo. Confirma el mensaje y vuelve a intentarlo.",true);return;}
+      const idToken=await user.getIdToken(true);
+      const response=await fetch(WORKER_URL+"/coowners/accept",{method:"POST",headers:{"Authorization":"Bearer "+idToken,"Content-Type":"application/json"},body:JSON.stringify({token})});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||result.ok!==true)throw new Error(result.error||"No se pudo aceptar la invitación.");
+      panel("donePanel");message("Permisos asignados correctamente.");
+      await user.getIdToken(true);
+    }catch(error){message(error.message||"No se pudo aceptar la invitación.",true);}
+    finally{busy=false;}
+  }
+  $("registerForm").addEventListener("submit",async e=>{
+    e.preventDefault();const button=$("registerButton");setBusy(button,true,"Creando cuenta…");
+    try{
+      const name=$("name").value.trim().replace(/\s+/g," ");
+      if(name.length<2)throw new Error("Escribe tu nombre.");
+      const credential=await createUserWithEmailAndPassword(auth,$("registerEmail").value.trim(),$("registerPassword").value);
+      await updateProfile(credential.user,{displayName:name});
+      await sendEmailVerification(credential.user);
+      panel("verifyPanel");message("Cuenta creada. Verifica tu correo antes de aceptar la invitación.");
+    }catch(error){message(error.code==="auth/email-already-in-use"?"Ese correo ya tiene cuenta. Inicia sesión en el formulario inferior.":error.message||"No se pudo crear la cuenta.",true);}
+    finally{setBusy(button,false,"Crear cuenta y continuar");}
+  });
+  $("loginForm").addEventListener("submit",async e=>{
+    e.preventDefault();const button=$("loginButton");setBusy(button,true,"Iniciando sesión…");
+    try{await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value);}
+    catch(error){message(error.code==="auth/invalid-credential"?"Correo o contraseña incorrectos.":error.message||"No se pudo iniciar sesión.",true);}
+    finally{setBusy(button,false,"Iniciar sesión");}
+  });
+  $("checkVerifiedButton").addEventListener("click",()=>auth.currentUser?acceptInvitation(auth.currentUser):panel("authPanel"));
+  $("resendButton").addEventListener("click",async()=>{
+    const user=auth.currentUser;if(!user)return;
+    try{await sendEmailVerification(user);message("Enviamos otro correo de verificación.");}
+    catch(error){message(error.message||"No se pudo reenviar el correo.",true);}
+  });
+  $("logoutButton").addEventListener("click",async()=>{await signOut(auth);panel("authPanel");message("Inicia sesión con la cuenta que aceptará la invitación.");});
+  $("openAdminButton").addEventListener("click",()=>location.href="/mediguia/admin.html");
+  onAuthStateChanged(auth,user=>{
+    if(!token||!/^[A-Za-z0-9_-]{40,60}$/.test(token)){panel("invalidPanel");return;}
+    if(!user){panel("authPanel");return;}
+    panel("verifyPanel");
+    if(user.emailVerified)acceptInvitation(user);
+    else message("Verifica tu correo para continuar.");
+  });
+  if(!token||!/^[A-Za-z0-9_-]{40,60}$/.test(token))panel("invalidPanel");
+  else panel("authPanel");
+</script>
+</body>
+</html>

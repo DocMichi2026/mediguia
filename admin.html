@@ -145,6 +145,13 @@
           <div id="firestoreDiagnosticMessage" class="module-message" role="status" aria-live="polite" hidden></div>
         </article>
         <article class="dash-card">
+          <h3>Almacenamiento privado R2</h3>
+          <p>Migra los exámenes al bucket privado y crea la copia espejo de respaldo. Los originales de GitHub no se eliminan.</p>
+          <span class="status">Solo OWNER y CO-OWNER</span>
+          <button type="button" id="runExamMigration">Migrar exámenes a R2</button>
+          <div id="examMigrationMessage" class="module-message" role="status" aria-live="polite" hidden></div>
+        </article>
+        <article class="dash-card">
           <h3>Auditoría</h3>
           <p>Consultar las acciones realizadas por OWNER y CO-OWNER.</p>
           <span class="status">Módulo pendiente de conexión</span>
@@ -440,6 +447,33 @@
       if (!response.ok) throw new Error(result.error || "La solicitud no pudo completarse. HTTP " + response.status);
       return result;
     }
+
+
+    const examMigrationButton = document.getElementById("runExamMigration");
+    const examMigrationMessage = document.getElementById("examMigrationMessage");
+    examMigrationButton.addEventListener("click", async () => {
+      if (!confirm("Se copiarán los 126 archivos del repositorio a R2, tanto en /examenes como en /respaldo/examenes. No se eliminará ningún original. ¿Continuar?")) return;
+      examMigrationButton.disabled = true;
+      examMigrationMessage.hidden = false;
+      examMigrationMessage.textContent = "Iniciando migración…";
+      try {
+        let offset = 0, totalCopied = 0, total = 126;
+        while (offset !== null) {
+          const result = await adminApi("/admin/migrate-exams?offset=" + offset, { method: "POST" });
+          totalCopied += result.copied || 0;
+          total = result.total || total;
+          examMigrationMessage.textContent = "Copiados " + totalCopied + " de " + total + " archivos. " + (result.nextOffset === null ? "Verificando finalización…" : "Continuando…");
+          offset = result.nextOffset;
+        }
+        examMigrationMessage.textContent = "Migración terminada: " + totalCopied + " archivos en producción y " + totalCopied + " en el respaldo privado de R2.";
+        examMigrationMessage.className = "module-message";
+      } catch (error) {
+        examMigrationMessage.textContent = "La migración se detuvo: " + (error.message || "Error desconocido") + ". Puedes volver a iniciarla; los lotes ya copiados se conservarán.";
+        examMigrationMessage.className = "module-message error";
+      } finally {
+        examMigrationButton.disabled = false;
+      }
+    });
 
     function addCell(row, value) {
       const td = document.createElement("td");

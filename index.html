@@ -453,7 +453,6 @@
       appId: "1:803461308776:web:fcbfb66cbe1a87d50136dd"
     };
     const auth = getAuth(initializeApp(firebaseConfig));
-    onAuthStateChanged(auth,user=>{if(user){sessionStorage.setItem(ENTRY_KEY,"done");welcomeGate.hidden=true;}});
     const WORKER_URL = "https://mediguia-activation-api.victoryurememanuel.workers.dev";
     function deviceId(){
       const key = "mediguia_device_id_v1";
@@ -468,6 +467,7 @@
     const ENTRY_KEY = "mediguia_entry_choice_v1";
     const welcomeGate = document.getElementById("welcomeGate");
     const welcomeError = document.getElementById("welcomeError");
+    onAuthStateChanged(auth,user=>{if(user){sessionStorage.setItem(ENTRY_KEY,"done");welcomeGate.hidden=true;}});
     if(sessionStorage.getItem(ENTRY_KEY)==="done") welcomeGate.hidden=true;
     document.getElementById("continueGuest").addEventListener("click",async()=>{
       const button=document.getElementById("continueGuest");

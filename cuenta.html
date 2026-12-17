@@ -547,7 +547,18 @@
     }
     try{
       const tokenResult=await user.getIdTokenResult(true);
-      const role=tokenResult.claims.role;
+      let role=tokenResult.claims.role || "";
+      // El rol administrativo se confirma también con el Worker antes de mostrar el panel.
+      if(role==="OWNER"||role==="CO-OWNER"){
+        const idToken=await user.getIdToken(true);
+        const roleResponse=await fetch(WORKER_URL+"/me",{
+          headers:{"Authorization":"Bearer "+idToken,"X-MediGuia-Device":DEVICE_ID},
+          cache:"no-store"
+        });
+        const roleData=await roleResponse.json().catch(()=>({}));
+        if(!roleResponse.ok||roleData.ok!==true) throw new Error(roleData.error||"No se pudo verificar el rol administrativo.");
+        role=roleData.adminRole || "";
+      }
       if(role==="OWNER"||role==="CO-OWNER"){
         if(fromWelcome){finishWelcome();return;}
         $("authLayout").hidden=true;

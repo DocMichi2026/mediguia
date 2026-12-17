@@ -295,25 +295,25 @@
 
     <div class="cards">
 
-      <a class="card" href="biologia.html">
+      <a class="card" href="cuenta.html" data-protected-path="biologia.html">
         <img src="https://images.unsplash.com/photo-1530026405186-ed1f139313f8?auto=format&fit=crop&w=900&q=85" alt="Biología" loading="lazy">
         <h3>Biología</h3>
         <p>Organización de los seres vivos, célula, biomoléculas, metabolismo y más.</p>
       </a>
 
-      <a class="card" href="quimica.html">
+      <a class="card" href="cuenta.html" data-protected-path="quimica.html">
         <img src="https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&w=900&q=85" alt="Química" loading="lazy">
         <h3>Química</h3>
         <p>Estructura atómica, mol, conversiones, reacciones químicas y conceptos clave.</p>
       </a>
 
-      <a class="card" href="verbal.html">
+      <a class="card" href="cuenta.html" data-protected-path="verbal.html">
         <img src="https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=85" alt="Habilidad Verbal" loading="lazy">
         <h3>Habilidad Verbal</h3>
         <p>Analogías, comprensión, vocabulario, relaciones lógicas y razonamiento verbal.</p>
       </a>
 
-      <a class="card" href="numerica.html">
+      <a class="card" href="cuenta.html" data-protected-path="numerica.html">
         <img src="https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=900&q=85" alt="Habilidad Numérica" loading="lazy">
         <h3>Habilidad Numérica</h3>
         <p>Razonamiento matemático, proporciones, operaciones y resolución de problemas.</p>
@@ -406,6 +406,59 @@
       const seccion = document.getElementById(id);
       if(seccion) seccion.scrollIntoView({behavior:'smooth'});
     }
+  </script>
+
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAuth } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    const firebaseConfig = {
+      apiKey: "AIzaSyAxei_EY6eFg4pNZTolPUqT6tofXaUBydo",
+      authDomain: "mediguia-access.firebaseapp.com",
+      projectId: "mediguia-access",
+      storageBucket: "mediguia-access.firebasestorage.app",
+      messagingSenderId: "803461308776",
+      appId: "1:803461308776:web:fcbfb66cbe1a87d50136dd"
+    };
+    const auth = getAuth(initializeApp(firebaseConfig));
+    const WORKER_URL = "https://mediguia-activation-api.victoryurememanuel.workers.dev";
+    function deviceId(){
+      const key = "mediguia_device_id_v1";
+      let id = localStorage.getItem(key);
+      if(!id){
+        id = crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2,"0")).join("");
+        localStorage.setItem(key,id);
+      }
+      return id;
+    }
+    document.querySelectorAll("a.card[data-protected-path]").forEach(link=>{
+      link.addEventListener("click",async event=>{
+        event.preventDefault();
+        const user = auth.currentUser;
+        if(!user){
+          sessionStorage.setItem("mediguia_pending_content",link.dataset.protectedPath);
+          window.location.href="cuenta.html";
+          return;
+        }
+        const oldText = link.querySelector("h3")?.textContent || "contenido";
+        try{
+          link.setAttribute("aria-busy","true");
+          const token = await user.getIdToken(true);
+          const response = await fetch(WORKER_URL+"/content-ticket",{
+            method:"POST",
+            headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+            body:JSON.stringify({deviceId:deviceId(),path:link.dataset.protectedPath})
+          });
+          const data = await response.json().catch(()=>({}));
+          if(!response.ok || !data.url) throw new Error(data.error || "No se pudo abrir "+oldText+".");
+          window.location.href=data.url;
+        }catch(error){
+          alert(error.message || "No se pudo abrir el contenido. Inicia sesión nuevamente.");
+        }finally{
+          link.removeAttribute("aria-busy");
+        }
+      });
+    });
   </script>
 
 </body>

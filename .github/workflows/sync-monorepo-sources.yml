@@ -1,0 +1,50 @@
+name: Sincronizar fuentes de MediGuía
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener repositorio central
+        uses: actions/checkout@v4
+        with:
+          ref: consolidacion-monorepo
+
+      - name: Obtener Worker
+        uses: actions/checkout@v4
+        with:
+          repository: Emanuel2881/mediguia-activation-api
+          ref: main
+          path: .sync/worker
+
+      - name: Obtener simuladores y exámenes
+        uses: actions/checkout@v4
+        with:
+          repository: Emanuel2881/Ex-menes-virtuales
+          ref: main
+          path: .sync/examenes
+
+      - name: Integrar archivos en el monorepo
+        shell: bash
+        run: |
+          mkdir -p worker examenes
+          rsync -a --exclude='.git' .sync/worker/ worker/
+          rsync -a --exclude='.git' .sync/examenes/ examenes/
+          rm -rf .sync
+
+      - name: Guardar consolidación
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add worker/ examenes/
+          if git diff --cached --quiet; then
+            echo "No hay cambios nuevos para integrar."
+          else
+            git commit -m "Consolidar Worker y simuladores en monorepo"
+            git push
+          fi

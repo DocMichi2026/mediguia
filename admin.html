@@ -132,6 +132,12 @@
           <p>Organizar los materiales que estarán disponibles para cuentas FREE.</p>
           <span class="status">Módulo pendiente de conexión</span>
         </article>
+        <article class="dash-card" id="whatsAppCard" style="display:none">
+          <h3>WhatsApp de membresías</h3>
+          <p>Controlar si la segunda línea de contacto aparece para los estudiantes.</p>
+          <span class="status">Configuración exclusiva de OWNER</span>
+          <button type="button" class="open-module" data-module="whatsapp">Configurar WhatsApp</button>
+        </article>
         <article class="dash-card" id="coOwnersCard">
           <h3>Co-propietarios</h3>
           <p>Generar invitaciones seguras, consultar accesos y revocar permisos.</p>
@@ -244,6 +250,23 @@
           </table>
         </div>
       </section>
+      <section class="module-view" id="whatsAppModule">
+        <div class="module-head">
+          <div><h3>WhatsApp de membresías</h3><p class="muted" style="margin:6px 0 0">La primera línea siempre estará disponible. La segunda permanecerá oculta hasta que la actives.</p></div>
+          <button type="button" class="secondary" id="backFromWhatsApp">Volver al panel</button>
+        </div>
+        <div class="dash-card" style="margin-top:18px">
+          <p><strong>WhatsApp 1:</strong> +502 4240 2915 (visible para estudiantes)</p>
+          <p style="margin-top:10px"><strong>WhatsApp 2:</strong> +502 3612 1526</p>
+          <label style="display:flex;align-items:center;gap:10px;margin-top:18px">
+            <input id="whatsAppSecondaryEnabled" type="checkbox" style="width:20px;height:20px">
+            Mostrar WhatsApp 2 a los estudiantes
+          </label>
+          <p class="muted">Solo OWNER puede cambiar esta opción. Cuando esté desactivada, el número secundario no se envía al sitio público.</p>
+          <button type="button" id="saveWhatsAppSettings">Guardar configuración</button>
+          <div id="whatsAppSettingsMessage" class="module-message" role="status" aria-live="polite" hidden></div>
+        </div>
+      </section>
       <div class="dash-note">
         <strong>Acceso verificado.</strong> La sesión y el rol administrativo están confirmados. Los módulos se habilitarán después de configurar las reglas específicas de Firestore y el almacenamiento privado.
       </div>
@@ -291,6 +314,7 @@
       studentsModule.style.display = "none";
       document.getElementById("codesModule").style.display = "none";
       coOwnersModule.style.display = "none";
+      document.getElementById("whatsAppModule").style.display = "none";
       dashboardGrid.style.display = "grid";
       dashboardNote.style.display = "block";
     }
@@ -300,6 +324,7 @@
       dashboardNote.style.display = "none";
       studentsModule.style.display = "none";
       coOwnersModule.style.display = "none";
+      document.getElementById("whatsAppModule").style.display = "none";
       document.getElementById("codesModule").style.display = "block";
       loadCodes();
     }
@@ -309,8 +334,19 @@
       dashboardGrid.style.display = "none";
       dashboardNote.style.display = "none";
       coOwnersModule.style.display = "none";
+      document.getElementById("whatsAppModule").style.display = "none";
       studentsModule.style.display = "block";
       loadStudents();
+    }
+
+    function showWhatsAppModule() {
+      dashboardGrid.style.display = "none";
+      dashboardNote.style.display = "none";
+      studentsModule.style.display = "none";
+      document.getElementById("codesModule").style.display = "none";
+      coOwnersModule.style.display = "none";
+      document.getElementById("whatsAppModule").style.display = "block";
+      loadWhatsAppSettings();
     }
 
     function showCoOwnersModule() {
@@ -319,6 +355,7 @@
       studentsModule.style.display = "none";
       document.getElementById("codesModule").style.display = "none";
       coOwnersModule.style.display = "block";
+      document.getElementById("whatsAppModule").style.display = "none";
       loadCoOwners();
     }
 
@@ -627,6 +664,43 @@
     document.getElementById("refreshCodes").addEventListener("click", loadCodes);
     document.getElementById("backFromCodes").addEventListener("click", showDashboard);
     document.getElementById("backFromCoOwners").addEventListener("click", showDashboard);
+    document.getElementById("backFromWhatsApp").addEventListener("click", showDashboard);
+
+    const whatsAppSecondaryEnabled = document.getElementById("whatsAppSecondaryEnabled");
+    const whatsAppSettingsMessage = document.getElementById("whatsAppSettingsMessage");
+    function setWhatsAppSettingsMessage(text, isError = false) {
+      whatsAppSettingsMessage.textContent = text;
+      whatsAppSettingsMessage.className = isError ? "module-message error" : "module-message";
+      whatsAppSettingsMessage.hidden = false;
+    }
+    async function loadWhatsAppSettings() {
+      whatsAppSettingsMessage.hidden = true;
+      whatsAppSecondaryEnabled.disabled = true;
+      try {
+        const result = await adminApi("/admin/whatsapp-settings");
+        whatsAppSecondaryEnabled.checked = result.secondaryEnabled === true;
+        setWhatsAppSettingsMessage("Configuración cargada. WhatsApp 2 está " + (result.secondaryEnabled ? "visible." : "oculto."));
+      } catch (error) {
+        setWhatsAppSettingsMessage(error.message || "No se pudo consultar la configuración.", true);
+      } finally {
+        whatsAppSecondaryEnabled.disabled = false;
+      }
+    }
+    document.getElementById("saveWhatsAppSettings").addEventListener("click", async () => {
+      const button = document.getElementById("saveWhatsAppSettings");
+      button.disabled = true;
+      try {
+        const result = await adminApi("/admin/whatsapp-settings", {
+          method: "POST",
+          body: JSON.stringify({ secondaryEnabled: whatsAppSecondaryEnabled.checked })
+        });
+        setWhatsAppSettingsMessage(result.secondaryEnabled ? "WhatsApp 2 ahora está visible para los estudiantes." : "WhatsApp 2 quedó oculto para los estudiantes.");
+      } catch (error) {
+        setWhatsAppSettingsMessage(error.message || "No se pudo guardar la configuración.", true);
+      } finally {
+        button.disabled = false;
+      }
+    });
 
     const coOwnersMessage = document.getElementById("coOwnersMessage");
     const coOwnersTableBody = document.getElementById("coOwnersTableBody");
@@ -757,6 +831,7 @@
         if (button.dataset.module === "students") showStudentsModule();
         if (button.dataset.module === "codes") showCodesModule();
         if (button.dataset.module === "coowners") showCoOwnersModule();
+        if (button.dataset.module === "whatsapp") showWhatsAppModule();
       });
     });
     document.getElementById("backToDashboard").addEventListener("click", showDashboard);
@@ -790,6 +865,7 @@
       document.getElementById("accountEmail").textContent = user.email || "Sin correo";
       document.getElementById("accountUid").textContent = user.uid;
       document.getElementById("coOwnersCard").style.display = role === "OWNER" ? "" : "none";
+      document.getElementById("whatsAppCard").style.display = role === "OWNER" ? "" : "none";
       loginPanel.style.display = "none";
       document.querySelector(".brand").style.display = "none";
       document.querySelector(".shell").classList.add("admin-open");

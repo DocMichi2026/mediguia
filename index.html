@@ -254,9 +254,38 @@
         max-width:320px;
       }
     }
+  
+    .welcome-gate{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;padding:22px;background:rgba(12,35,61,.58);backdrop-filter:blur(7px)}
+    .welcome-gate[hidden]{display:none}
+    .welcome-card{width:min(100%,520px);background:#fff;border:1px solid #dce8f5;border-radius:24px;padding:34px 28px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.22)}
+    .welcome-mark{font-size:42px;margin-bottom:10px}
+    .welcome-card h1{font-size:32px;color:#1d4f91;margin-bottom:10px}
+    .welcome-card p{font-size:16px;line-height:1.55;color:#5b6b7b;margin-bottom:22px}
+    .welcome-actions{display:grid;gap:12px}
+    .welcome-action{display:block;padding:14px 18px;border-radius:12px;text-decoration:none;font-size:16px;font-weight:700;border:2px solid #2f80ed;transition:.2s}
+    .welcome-action.primary{background:#2f80ed;color:#fff}
+    .welcome-action.secondary{background:#fff;color:#1d4f91}
+    .welcome-action.guest{border-color:#d8e3ef;background:#f5f8fc;color:#334b63}
+    .welcome-action:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(47,128,237,.15)}
+    @media(max-width:600px){.welcome-card{padding:28px 20px}.welcome-card h1{font-size:28px}}
+
   </style>
 </head>
 <body>
+
+  <section class="welcome-gate" id="welcomeGate" aria-labelledby="welcomeTitle">
+    <div class="welcome-card">
+      <div class="welcome-mark" aria-hidden="true">🩺</div>
+      <h1 id="welcomeTitle">Mi cuenta</h1>
+      <p>Bienvenido a MediGuía. Elige cómo deseas ingresar; después podrás explorar la página principal.</p>
+      <div class="welcome-actions">
+        <a class="welcome-action primary" href="cuenta.html?from=welcome#crear">Crear cuenta</a>
+        <a class="welcome-action secondary" href="cuenta.html?from=welcome#ingresar">Iniciar sesión</a>
+        <button class="welcome-action guest" id="continueGuest" type="button">Continuar como invitado</button>
+      </div>
+    </div>
+  </section>
+
 
   <header>
     <div class="logo" onclick="irA('inicio')">MediGuía 🩺</div>
@@ -459,6 +488,19 @@
         }
       });
     });
+  </script>
+
+
+  <script>
+    (function(){
+      const gate=document.getElementById("welcomeGate");
+      const key="mediguia_entry_choice_v1";
+      if(sessionStorage.getItem(key)==="done") gate.hidden=true;
+      document.getElementById("continueGuest").addEventListener("click",()=>{
+        sessionStorage.setItem(key,"done");
+        gate.hidden=true;
+      });
+    })();
   </script>
 
 </body>

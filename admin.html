@@ -676,16 +676,17 @@
     async function loadWhatsAppSettings() {
       whatsAppSettingsMessage.hidden = true;
       whatsAppSecondaryEnabled.disabled = true;
+      let secondaryConfigured = false;
       try {
         const result = await adminApi("/admin/whatsapp-settings");
+        secondaryConfigured = result.secondaryConfigured === true;
         whatsAppSecondaryEnabled.checked = result.secondaryEnabled === true;
-        document.getElementById("whatsAppSecondaryPhone").textContent = result.secondaryConfigured ? "+" + result.secondaryPhone : "Número aún no configurado en Cloudflare";
-        whatsAppSecondaryEnabled.disabled = !result.secondaryConfigured;
-        setWhatsAppSettingsMessage(result.secondaryConfigured ? ("Configuración cargada. WhatsApp 2 está " + (result.secondaryEnabled ? "visible." : "oculto.")) : "Configura primero el secreto WHATSAPP_SECONDARY en Cloudflare para habilitar esta opción.", !result.secondaryConfigured);
+        document.getElementById("whatsAppSecondaryPhone").textContent = secondaryConfigured ? "+" + result.secondaryPhone : "Número aún no configurado en Cloudflare";
+        setWhatsAppSettingsMessage(secondaryConfigured ? ("Configuración cargada. WhatsApp 2 está " + (result.secondaryEnabled ? "visible." : "oculto.")) : "Configura primero el secreto WHATSAPP_SECONDARY en Cloudflare para habilitar esta opción.", !secondaryConfigured);
       } catch (error) {
         setWhatsAppSettingsMessage(error.message || "No se pudo consultar la configuración.", true);
       } finally {
-        whatsAppSecondaryEnabled.disabled = false;
+        whatsAppSecondaryEnabled.disabled = !secondaryConfigured;
       }
     }
     document.getElementById("saveWhatsAppSettings").addEventListener("click", async () => {

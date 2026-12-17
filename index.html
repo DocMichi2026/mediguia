@@ -271,6 +271,19 @@
     .welcome-action:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(47,128,237,.15)}
     @media(max-width:600px){.welcome-card{padding:28px 20px}.welcome-card h1{font-size:28px}}
 
+
+    .login-success-notice{
+      position:relative;z-index:900;max-width:900px;width:calc(100% - 32px);
+      margin:18px auto 0;padding:14px 48px 14px 16px;display:flex;align-items:center;gap:12px;
+      border:1px solid #b9e4ca;border-radius:14px;background:#effaf3;color:#17643a;
+      box-shadow:0 8px 22px rgba(24,100,58,.08);font-weight:700;line-height:1.45;
+      animation:noticeIn .25s ease-out;
+    }
+    .login-success-notice[hidden]{display:none}
+    .notice-check{display:grid;place-items:center;flex:0 0 28px;height:28px;border-radius:50%;background:#d7f2e1;color:#17643a;font-size:18px}
+    .login-success-notice button{position:absolute;right:12px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#17643a;font-size:24px;cursor:pointer;padding:2px 7px}
+    @keyframes noticeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+
   </style>
 </head>
 <body>
@@ -302,6 +315,12 @@
       <button onclick="irA('feedback')">Feedback</button>
     </nav>
   </header>
+
+  <div id="loginSuccessNotice" class="login-success-notice" role="status" aria-live="polite" hidden>
+    <span class="notice-check" aria-hidden="true">✓</span>
+    <span id="loginSuccessText">¡Sesión iniciada correctamente! Bienvenido a MediGuía.</span>
+    <button type="button" id="closeLoginNotice" aria-label="Cerrar aviso">×</button>
+  </div>
 
 <section class="hero" id="inicio">
     <div class="hero-inner">
@@ -438,6 +457,22 @@
       const seccion = document.getElementById(id);
       if(seccion) seccion.scrollIntoView({behavior:'smooth'});
     }
+    (function mostrarConfirmacionDeInicio(){
+      const notice = document.getElementById("loginSuccessNotice");
+      const text = sessionStorage.getItem("mediguia_login_notice");
+      const params = new URLSearchParams(location.search);
+      if(params.get("sesion") === "iniciada" || text){
+        notice.hidden = false;
+        document.getElementById("loginSuccessText").textContent = text || "¡Sesión iniciada correctamente! Bienvenido a MediGuía.";
+        sessionStorage.removeItem("mediguia_login_notice");
+        if(params.has("sesion")){
+          params.delete("sesion");
+          const cleanUrl = location.pathname + (params.toString() ? "?" + params.toString() : "") + location.hash;
+          history.replaceState(null, "", cleanUrl);
+        }
+      }
+      document.getElementById("closeLoginNotice").addEventListener("click",()=>{notice.hidden=true;});
+    })();
   </script>
 
 

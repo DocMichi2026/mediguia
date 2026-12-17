@@ -225,6 +225,8 @@
       box-shadow:0 5px 14px rgba(47,128,237,.18);
     }
     .section[hidden]{display:none;}
+    .welcome-error{display:none;margin:14px 0 0;padding:11px 13px;border-radius:10px;background:#fff1f0;color:#a52822;font-size:14px;line-height:1.45}
+    .welcome-error:not(:empty){display:block}
     .section{min-height:460px;}
     nav button.active{ text-decoration:underline; text-underline-offset:6px; }
 
@@ -283,6 +285,7 @@
         <a class="welcome-action secondary" href="cuenta.html?from=welcome#ingresar">Iniciar sesión</a>
         <button class="welcome-action guest" id="continueGuest" type="button">Continuar como invitado</button>
       </div>
+      <p class="welcome-error" id="welcomeError" role="alert"></p>
     </div>
   </section>
 
@@ -440,7 +443,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-    import { getAuth } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
     const firebaseConfig = {
       apiKey: "AIzaSyAxei_EY6eFg4pNZTolPUqT6tofXaUBydo",
       authDomain: "mediguia-access.firebaseapp.com",
@@ -460,13 +463,63 @@
       }
       return id;
     }
+    const GUEST_TOKEN_KEY = "mediguia_guest_token_v1";
+    const ENTRY_KEY = "mediguia_entry_choice_v1";
+    const welcomeGate = document.getElementById("welcomeGate");
+    const welcomeError = document.getElementById("welcomeError");
+    onAuthStateChanged(auth,user=>{if(user){sessionStorage.setItem(ENTRY_KEY,"done");welcomeGate.hidden=true;}});
+    if(sessionStorage.getItem(ENTRY_KEY)==="done") welcomeGate.hidden=true;
+    document.getElementById("continueGuest").addEventListener("click",async()=>{
+      const button=document.getElementById("continueGuest");
+      button.disabled=true; button.textContent="Preparando acceso gratuito…"; welcomeError.textContent="";
+      try{
+        const response=await fetch(WORKER_URL+"/guest/session",{
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({deviceId:deviceId()})
+        });
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok||!data.token) throw new Error(data.error||"No se pudo iniciar el acceso de invitado.");
+        sessionStorage.setItem(GUEST_TOKEN_KEY,data.token);
+        sessionStorage.setItem(ENTRY_KEY,"done");
+        welcomeGate.hidden=true;
+      }catch(error){
+        welcomeError.textContent=error.message||"No se pudo iniciar el acceso gratuito. Inténtalo de nuevo.";
+      }finally{
+        button.disabled=false;button.textContent="Continuar como invitado";
+      }
+    });
     document.querySelectorAll("a.card[data-protected-path]").forEach(link=>{
       link.addEventListener("click",async event=>{
         event.preventDefault();
         const user = auth.currentUser;
         if(!user){
-          sessionStorage.setItem("mediguia_pending_content",link.dataset.protectedPath);
-          window.location.href="cuenta.html";
+          const guestToken=sessionStorage.getItem(GUEST_TOKEN_KEY);
+          if(!guestToken){
+            sessionStorage.setItem("mediguia_pending_content",link.dataset.protectedPath);
+            window.location.href="cuenta.html?from=welcome";
+            return;
+          }
+          try{
+            link.setAttribute("aria-busy","true");
+            const response=await fetch(WORKER_URL+"/guest/content-ticket",{
+              method:"POST",
+              headers:{"Authorization":"Bearer "+guestToken,"Content-Type":"application/json"},
+              body:JSON.stringify({deviceId:deviceId(),path:link.dataset.protectedPath})
+            });
+            const data=await response.json().catch(()=>({}));
+            if(!response.ok||!data.url) throw new Error(data.error||"No se pudo abrir este contenido.");
+            window.location.href=data.url;
+          }catch(error){
+            if(error.message?.toLowerCase().includes("sesión")||error.message?.toLowerCase().includes("invitado")){
+              sessionStorage.removeItem(GUEST_TOKEN_KEY);
+              sessionStorage.removeItem(ENTRY_KEY);
+              welcomeGate.hidden=false;
+              welcomeError.textContent="Tu acceso de invitado venció. Selecciona nuevamente «Continuar como invitado».";
+            }
+            alert(error.message||"No se pudo abrir el contenido gratuito.");
+          }finally{
+            link.removeAttribute("aria-busy");
+          }
           return;
         }
         const oldText = link.querySelector("h3")?.textContent || "contenido";
@@ -491,17 +544,6 @@
   </script>
 
 
-  <script>
-    (function(){
-      const gate=document.getElementById("welcomeGate");
-      const key="mediguia_entry_choice_v1";
-      if(sessionStorage.getItem(key)==="done") gate.hidden=true;
-      document.getElementById("continueGuest").addEventListener("click",()=>{
-        sessionStorage.setItem(key,"done");
-        gate.hidden=true;
-      });
-    })();
-  </script>
 
 </body>
 </html>

@@ -565,8 +565,7 @@
       await updateProfile(credential.user,{displayName:name});
       await syncProfile(credential.user,name);
       if(fromWelcome){ finishWelcome(); return; }
-      sessionStorage.setItem("mediguia_login_notice", "¡Sesión iniciada correctamente! Bienvenido a MediGuía.");
-      location.replace("index.html?sesion=iniciada");
+      showAccount(credential.user);
     }catch(error){message("registerMessage",friendlyError(error));}
     finally{button.disabled=false;button.textContent="Crear cuenta";}
   });
@@ -581,7 +580,8 @@
       const role=tokenResult.claims.role;
       if(role!=="OWNER"&&role!=="CO-OWNER") await syncProfile(credential.user);
       if(fromWelcome){ finishWelcome(); return; }
-      showAccount(credential.user);
+      sessionStorage.setItem("mediguia_login_notice", "¡Sesión iniciada correctamente! Bienvenido a MediGuía.");
+      location.replace("index.html?sesion=iniciada");
     }catch(error){message("loginMessage",friendlyError(error));}
     finally{button.disabled=false;button.textContent="Iniciar sesión";}
   });
@@ -955,7 +955,6 @@
       }
     }
     document.getElementById("refreshAudit").addEventListener("click", loadAuditLogs);
-    document.getElementById("backFromAudit").addEventListener("click", showDashboard);
 
 
     const examMigrationButton = document.getElementById("runExamMigration");
